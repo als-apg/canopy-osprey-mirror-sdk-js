@@ -1,4 +1,4 @@
-import { isRecord } from './guards.js';
+import { codePointLength, isRecord } from './guards.js';
 
 /**
  * Metadata that travels with a flattened color scheme. The same shape is produced
@@ -8,6 +8,11 @@ import { isRecord } from './guards.js';
  * `id` and `sha256` are `null` when no scheme file was loaded. `served` names the
  * scheme actually in effect, and `errors` lists the problems that made the server
  * fall back (empty on a clean load).
+ *
+ * Experimental: canopy-spec v0.2.0 doesn't define the flat color scheme format,
+ * so it may change in a minor release until canopy-spec does.
+ *
+ * @experimental
  */
 export interface SchemeMeta {
   readonly id: string | null;
@@ -17,7 +22,14 @@ export interface SchemeMeta {
   readonly errors: readonly SchemeError[];
 }
 
-/** One problem found while loading a scheme: a JSON-pointer-like `path` and a message. */
+/**
+ * One problem found while loading a scheme: a JSON-pointer-like `path` and a message.
+ *
+ * Experimental: canopy-spec v0.2.0 doesn't define the flat color scheme format,
+ * so it may change in a minor release until canopy-spec does.
+ *
+ * @experimental
+ */
 export interface SchemeError {
   readonly path: string;
   readonly message: string;
@@ -27,6 +39,11 @@ export interface SchemeError {
  * A color scheme flattened to parallel arrays: `light[i]` and `dark[i]` are the
  * colors of role `roles[i]`. Colors are canonical lowercase `#rrggbb`, or
  * `#rrggbbaa` when the alpha is not `ff`.
+ *
+ * Experimental: canopy-spec v0.2.0 doesn't define the flat color scheme format,
+ * so it may change in a minor release until canopy-spec does.
+ *
+ * @experimental
  */
 export interface FlatScheme {
   readonly roles: readonly string[];
@@ -35,7 +52,14 @@ export interface FlatScheme {
   readonly meta: SchemeMeta;
 }
 
-/** The scheme id the server serves when it falls back. */
+/**
+ * The scheme id the server serves when it falls back.
+ *
+ * Experimental: canopy-spec v0.2.0 doesn't define the flat color scheme format,
+ * so it may change in a minor release until canopy-spec does.
+ *
+ * @experimental
+ */
 export const CANOPY_DEFAULT_SCHEME_ID = 'canopy-default';
 
 const CANONICAL_HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/;
@@ -45,8 +69,13 @@ function isCanonicalHex(x: unknown): x is string {
   return typeof x === 'string' && CANONICAL_HEX.test(x) && !(x.length === 9 && x.endsWith('ff'));
 }
 
+// An index loop, not `every`, which skips the holes of a sparse array.
 function isStringArray(x: unknown): x is string[] {
-  return Array.isArray(x) && x.every((v) => typeof v === 'string');
+  if (!Array.isArray(x)) return false;
+  for (let i = 0; i < x.length; i++) {
+    if (typeof x[i] !== 'string') return false;
+  }
+  return true;
 }
 
 function parseMeta(x: unknown): SchemeMeta | string {
@@ -79,10 +108,16 @@ function checkColors(name: 'light' | 'dark', colors: readonly string[]): string 
 /**
  * Validate an untrusted value as a {@link FlatScheme}. Returns a fresh scheme
  * holding only the known fields, or `{error}` naming the first failed check:
- * `roles`, `light` and `dark` must be string arrays of equal length; role names
- * must be unique, 1–64 characters; colors must be canonical (lowercase, 6 or 8
+ * `roles`, `light` and `dark` must be string arrays of equal length, with no
+ * holes; role names must be unique, 1–64 characters (code points, as the color
+ * scheme schema counts them); colors must be canonical (lowercase, 6 or 8
  * hex digits, no `ff` alpha); and `meta` must be a {@link SchemeMeta} (with
  * nullable `id` and `sha256`).
+ *
+ * Experimental: canopy-spec v0.2.0 doesn't define the flat color scheme format,
+ * so it may change in a minor release until canopy-spec does.
+ *
+ * @experimental
  */
 export function parseFlatScheme(x: unknown): FlatScheme | { error: string } {
   if (!isRecord(x)) return { error: 'scheme must be an object' };
@@ -97,7 +132,8 @@ export function parseFlatScheme(x: unknown): FlatScheme | { error: string } {
   }
   const seen = new Set<string>();
   for (const [i, role] of roles.entries()) {
-    if (role.length < 1 || role.length > ROLE_MAX_LENGTH) {
+    const length = codePointLength(role);
+    if (length < 1 || length > ROLE_MAX_LENGTH) {
       return { error: `roles[${i}] must be 1-${ROLE_MAX_LENGTH} characters` };
     }
     if (seen.has(role)) return { error: `duplicate role ${JSON.stringify(role)}` };
@@ -114,6 +150,11 @@ export function parseFlatScheme(x: unknown): FlatScheme | { error: string } {
  * True when the server fell back to the built-in default scheme because the
  * configured one failed to load: `served` is `canopy-default` and `errors` is
  * non-empty. `id` is not consulted — it is `null` when no file could be read at all.
+ *
+ * Experimental: canopy-spec v0.2.0 doesn't define the flat color scheme format,
+ * so it may change in a minor release until canopy-spec does.
+ *
+ * @experimental
  */
 export function isServerFallback(meta: SchemeMeta): boolean {
   return meta.served === CANOPY_DEFAULT_SCHEME_ID && meta.errors.length > 0;

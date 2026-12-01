@@ -1,7 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
+import { HarePVService } from '../hare/HarePVService.js';
+import type { HareHeartbeatState, WriteOutcome } from '../hare/types.js';
+import { createFakeWebSocketFactory } from '../testing/fakeWebSocket.js';
 import { LocalPVService, parseLocUrl } from './LocalPVService.js';
 import { RoutedPVService } from './RoutedPVService.js';
 import { MockPVService } from './MockPVService.js';
+import type { PVService } from './PVService.js';
+
+const WRITTEN: WriteOutcome = {
+  outcome: 'confirmed',
+  row: 'confirmed',
+  code: null,
+  status: null,
+  detail: 'written',
+  coalesced: false,
+};
 
 describe('parseLocUrl', () => {
   it('parses the declaring form', () => {
@@ -56,6 +69,20 @@ describe('parseLocUrl', () => {
       type: 'str',
     });
     expect(parseLocUrl('loc://x<VInt>?init=9')).toEqual({ name: 'x', vtype: 'VInt', init: '9' });
+    // The group ends at the `)` matching its `(`, not at the last `)` of the URL.
+    expect(parseLocUrl('loc://x(2)?type=str&init=f(a)')).toEqual({
+      name: 'x',
+      init: '2',
+      type: 'str',
+    });
+  });
+
+  it('closes the initialiser at its matching parenthesis, outside quoted text', () => {
+    expect(parseLocUrl('loc://s(f(x))')).toEqual({ name: 's', init: 'f(x)' });
+    expect(parseLocUrl('loc://s("a)b")')).toEqual({ name: 's', init: '"a)b"' });
+    expect(parseLocUrl('loc://s("a\\")b")')).toEqual({ name: 's', init: '"a\\")b"' });
+    // A `)` that closes the group early leaves no group at the end: the text is a name.
+    expect(parseLocUrl('loc://s(a)b)')).toEqual({ name: 's(a)b)' });
   });
 
   it('takes the whole text before the query as the name when no group closes there', () => {
@@ -88,7 +115,46 @@ describe('parseLocUrl', () => {
       vtype: 'VInt',
       init: '3',
     });
-    expect(parseLocUrl('loc://x($(P))')).toEqual({ name: 'x', init: '$(P)' });
+    // The macro's own `)` closes no initialiser: a text ending in a macro is a name.
+    expect(parseLocUrl('loc://a(1)$(M)')).toEqual({ name: 'a(1)$(M)' });
+    expect(parseLocUrl('loc://a(1)${M}')).toEqual({ name: 'a(1)${M}' });
+    // A group holding a macro declares the name with no initialiser.
+    expect(parseLocUrl('loc://x($(P))')).toEqual({ name: 'x' });
+    expect(parseLocUrl('loc://x(${P})')).toEqual({ name: 'x' });
+    expect(parseLocUrl('loc://x(1$(P)2)')).toEqual({ name: 'x' });
+    expect(parseLocUrl('loc://x<VInt>($(P))')).toEqual({ name: 'x', vtype: 'VInt' });
+    // A query init is taken as written, macros and all.
+    expect(parseLocUrl('loc://x?type=str&init=${P}')).toEqual({
+      name: 'x',
+      type: 'str',
+      init: '${P}',
+    });
+    // A dropped group initialiser leaves the query's in place.
+    expect(parseLocUrl('loc://x($(P))?type=int&init=3')).toEqual({
+      name: 'x',
+      type: 'int',
+      init: '3',
+    });
+  });
+
+  it('percent-decodes query values, keeping a malformed escape as written', () => {
+    // What the converter writes for the value `a & b+1%`.
+    expect(parseLocUrl('loc://msg?type=str&init=a%20%26%20b%2B1%25')).toEqual({
+      name: 'msg',
+      type: 'str',
+      init: 'a & b+1%',
+    });
+    // Not form encoding: a `+` stays a `+`.
+    expect(parseLocUrl('loc://msg?type=str&init=1+2')!.init).toBe('1+2');
+    expect(parseLocUrl('loc://msg?type=str&init=100%')!.init).toBe('100%');
+    expect(parseLocUrl('loc://msg?type=str&init=%E0%A4%A')!.init).toBe('%E0%A4%A');
+    expect(parseLocUrl('loc://n?type=%69nt&init=%2D4')).toEqual({
+      name: 'n',
+      type: 'int',
+      init: '-4',
+    });
+    // The Phoebus initialiser stays verbatim.
+    expect(parseLocUrl('loc://s("a%20b")')!.init).toBe('"a%20b"');
   });
 });
 
@@ -126,6 +192,62 @@ describe('LocalPVService', () => {
     expect(a.mock.lastCall![0].value).toBe(3);
     expect(b.mock.lastCall![0].value).toBe(3);
     expect(service.getSnapshot('loc://sel')?.value).toBe(3);
+  });
+
+  it('submit() writes like put(), at once, and resolves confirmed with no status or code', async () => {
+    const service = new LocalPVService();
+    const a = vi.fn();
+    const b = vi.fn();
+    service.subscribe('loc://sel?type=int&init=0', a);
+    service.subscribe('loc://sel', b);
+    // Through the interface, options and all: they mean nothing to a local.
+    const pv: PVService = service;
+    const got = pv.submit!('loc://sel', 3, { binding: 'sim@1', confirmed: true });
+    // Applied before the promise settles.
+    expect(a.mock.lastCall![0]).toMatchObject({ value: 3, displayValue: '3', connected: true });
+    expect(b.mock.lastCall![0].value).toBe(3);
+    await expect(got).resolves.toEqual(WRITTEN);
+    // An undeclared name is written all the same, as put() does.
+    await expect(service.submit('loc://fresh', 'on')).resolves.toEqual(WRITTEN);
+    expect(service.getSnapshot('loc://fresh')).toMatchObject({
+      value: 'on',
+      valueKind: 'string',
+      connected: true,
+    });
+  });
+
+  it('submit() stores a boolean as 1 or 0, and an array as numbers, else as text', async () => {
+    const service = new LocalPVService();
+    await service.submit('loc://flag', true);
+    expect(service.getSnapshot('loc://flag')).toMatchObject({ value: 1, valueKind: 'scalar' });
+    await service.submit('loc://wave', [1, false, 2.5]);
+    expect(service.getSnapshot('loc://wave')).toMatchObject({
+      value: [1, 0, 2.5],
+      valueKind: 'waveform',
+    });
+    await service.submit('loc://names', ['a', 1, true]);
+    expect(service.getSnapshot('loc://names')?.value).toEqual(['a', '1', '1']);
+    await service.submit('loc://empty', []);
+    expect(service.getSnapshot('loc://empty')?.value).toEqual([]);
+  });
+
+  it('declares a decoded query value, and no value from an unresolved macro', () => {
+    const service = new LocalPVService();
+    const msg = vi.fn();
+    service.subscribe('loc://msg?type=str&init=a%20%26%20b%2B1%25', msg);
+    expect(msg.mock.lastCall![0]).toMatchObject({ value: 'a & b+1%', connected: true });
+
+    const pending = vi.fn();
+    service.subscribe('loc://sel($(P))', pending);
+    expect(pending.mock.lastCall![0].connected).toBe(false);
+    // The same local as the bare name: a write reaches both spellings.
+    service.put('loc://sel', 2);
+    expect(pending.mock.lastCall![0]).toMatchObject({ value: 2, connected: true });
+
+    const named = vi.fn();
+    service.subscribe('loc://a(1)$(M)', named);
+    expect(named.mock.lastCall![0].connected).toBe(false);
+    expect(service.getSnapshot('loc://a')).toBeUndefined();
   });
 
   it('re-declaration does not reset an initialized local (first wins)', () => {
@@ -345,5 +467,70 @@ describe('RoutedPVService', () => {
 
     routed.put('loc://x', 6);
     expect(local.getSnapshot('loc://x')?.value).toBe(6);
+  });
+
+  it('submit() goes to the routed service: a loc:// write needs no live fallback', async () => {
+    const local = new LocalPVService();
+    const fetchFn = vi.fn();
+    // Never connected: Hare has seen no heartbeat, so its own writes are refused unsent.
+    const hare = new HarePVService({ url: 'ws://host/hare/v1/ws/pvs', fetchFn });
+    const routed = new RoutedPVService({ 'loc://': local }, hare);
+
+    await expect(routed.submit('loc://x', 6)).resolves.toEqual(WRITTEN);
+    expect(local.getSnapshot('loc://x')?.value).toBe(6);
+    expect((await routed.submit('SIM:PV1', 1)).row).toBe('target-changed');
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('submit() passes the options through to the routed service', async () => {
+    const outcome: WriteOutcome = { ...WRITTEN, status: 200 };
+    const fallback = Object.assign(new MockPVService(), { submit: vi.fn(async () => outcome) });
+    const routed = new RoutedPVService({ 'loc://': new LocalPVService() }, fallback);
+    const options = { binding: 'sim@3', confirmed: true, origin: { screen: 'sim/main' } };
+    await expect(routed.submit('SIM:PV1', [1, 2], options)).resolves.toBe(outcome);
+    expect(fallback.submit).toHaveBeenCalledExactlyOnceWith('SIM:PV1', [1, 2], options);
+  });
+
+  it('submit() to a service without one writes nothing and resolves writes-not-enabled', async () => {
+    const put = vi.fn();
+    const bare: PVService = {
+      subscribe: () => () => {},
+      put,
+      getSnapshot: () => undefined,
+      connect: () => {},
+      disconnect: () => {},
+      isConnected: true,
+    };
+    const routed = new RoutedPVService({ 'loc://': new LocalPVService() }, bare);
+    await expect(routed.submit('SIM:PV1', 1)).resolves.toEqual({
+      outcome: 'refused',
+      row: 'writes-not-enabled',
+      code: null,
+      status: null,
+      detail: 'writes are not enabled on this server',
+      coalesced: false,
+    });
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('heartbeat() is the fallback’s, else a routed service’s, and absent when none has one', () => {
+    const { factory, instances } = createFakeWebSocketFactory();
+    const hare = new HarePVService({ url: 'ws://host/hare/v1/ws/pvs', webSocketFactory: factory });
+    const routed = new RoutedPVService({ 'loc://': new LocalPVService() }, hare);
+    expect(routed.heartbeat?.()).toEqual({ seen: false, binding: null });
+    hare.connect();
+    instances[0]!.open();
+    instances[0]!.message({ type: 'heartbeat', timestamp: 0, backend: 'sim', binding: 'sim@1' });
+    expect(routed.heartbeat?.()).toEqual({ seen: true, binding: 'sim@1' });
+
+    const state: HareHeartbeatState = { seen: true, binding: 'sim@2' };
+    const beating = Object.assign(new MockPVService(), { heartbeat: () => state });
+    expect(new RoutedPVService({ 'pva://': beating }, new MockPVService()).heartbeat?.()).toBe(
+      state
+    );
+
+    const none = new RoutedPVService({ 'loc://': new LocalPVService() }, new MockPVService());
+    expect(none.heartbeat).toBeUndefined();
+    expect('heartbeat' in none).toBe(false);
   });
 });
