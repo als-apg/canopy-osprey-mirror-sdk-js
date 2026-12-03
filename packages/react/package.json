@@ -1,6 +1,6 @@
 {
   "name": "@slaclab/canopy-react",
-  "version": "0.3.1-als.4",
+  "version": "0.3.1-als.5",
   "private": false,
   "description": "React bindings for @slaclab/canopy-client — usePV, the PV service context, useJob, and useElogConfig",
   "license": "SEE LICENSE IN LICENSE.md",
