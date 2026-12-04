@@ -17,11 +17,13 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const REPO = 'slaclab/canopy-spec';
+// ALS build: the copy comes from the ALS mirror of canopy-spec, whose `osprey`
+// branch is SLAC main plus changes offered upstream, tagged v<release>-als.<n>.
+export const REPO = 'als-apg/canopy-osprey-mirror-spec';
 /** canopy-spec paths copied into ./spec. The license asks for LICENSE.md next to the copies. */
 export const SPEC_PATHS = ['LICENSE.md', 'screen-ir', 'conformance'];
-/** A canopy-spec release tag. src/spec.test.ts requires the same form in spec.lock.json. */
-export const RELEASE_TAG = /^v\d+\.\d+\.\d+$/;
+/** A canopy-spec release tag, or an ALS build of one. src/spec.test.ts requires the same form in spec.lock.json. */
+export const RELEASE_TAG = /^v\d+\.\d+\.\d+(-als\.\d+)?$/;
 
 /** A problem worth a one-line message rather than a stack trace. */
 export class SpecError extends Error {}

@@ -1,7 +1,7 @@
 {
-  "repo": "slaclab/canopy-spec",
-  "ref": "v0.2.0",
-  "commit": "466fd0ae64ae949fd83884ec25f4de5350fc1681",
+  "repo": "als-apg/canopy-osprey-mirror-spec",
+  "ref": "v0.2.1-als.1",
+  "commit": "437cadc14b50add9a35d96a8e5cb30ebf2e33e06",
   "files": {
     "LICENSE.md": "86c94e96fc7e25906b57512a7a87dd491a12adb72fd7a8184403bf649aa90769",
     "conformance/case.schema.json": "2362a51b7f13e4ff5b62b7f23279ead1fd4680e0f76de0063f508f79cd8faae3",
@@ -32,6 +32,7 @@
     "conformance/screen-ir/validate/valid-formula-ref-in-rules.json": "edf25ff853015bc4d1de112513f0f2825c1772f5ba82474ae74ed2d3a41779d3",
     "conformance/screen-ir/validate/valid-formula-ref-nested-in-prop-unchecked.json": "b6589941a6ebada6c951e0af78f164ce21a213270815ef3c7a9b01ecd9771f5c",
     "conformance/screen-ir/validate/valid-hover-label-and-actions.json": "5188884c763939d368506ca253cf927d344e693f6e396fd3b071118f44aaae64",
+    "conformance/screen-ir/validate/valid-hover-label-outside.json": "40869c0155a52e7c1296cf738ead5c94ebafc3e7e2afff74196f0a0701052703",
     "conformance/screen-ir/validate/valid-macro-in-typed-props.json": "1a0beabd26848fcba78e1206c9db43d085a31abc95f6a14931971aaf87962284",
     "conformance/screen-ir/validate/valid-macro-names-mixed-case.json": "0d53484a368b77c972290d17a5c444a8ee82a83fc3d4f8be75019e2f4fa8e2e0",
     "conformance/screen-ir/validate/valid-minimal-screen.json": "d13cf5b9c49bafb5bf8dd721ed7a98382d36a97aa14444e72ce8ec9dbe5d621c",
@@ -40,7 +41,7 @@
     "conformance/screen-ir/validate/valid-unknown-widget.json": "a6815b9ff7d727aa5f1df8822a1d1b383362cc616c15ba6cbf701f0385228a06",
     "conformance/screen-ir/validate/valid-version-1.1-without-roles.json": "76cf58b7f3c4c729b0128b354f25d848b4d71f792fdd1cc3e409dbe2c53c5799",
     "screen-ir/color-scheme.schema.json": "df8f1e22d28263ce19b7c7726a61d78e12c866c0ad92565fe279a75cc39f83ce",
-    "screen-ir/screen-ir.schema.json": "ec4352576211c113750f98eaa372e583856980e03d5e76340b539022c3099950",
+    "screen-ir/screen-ir.schema.json": "2b669dded68b112c5439d7c8bc7c21005988361e74db6b9effd67998066877ac",
     "screen-ir/widget-definition.schema.json": "084eb8c667e230da5ae9920e37684a3f44f0b8c2c9b842dc69bf225b90c28c46",
     "screen-ir/widgets/absolute-canvas.json": "f7171774539856be2164801a051b1810e032379a6323f57ad2709a024e218e6b",
     "screen-ir/widgets/arc.json": "8bd87556174082358700a3be66ae4957f9e5137c935d67c0451e39e9dcd2aa2d",

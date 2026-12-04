@@ -9,6 +9,7 @@ import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  REPO,
   SpecError,
   applySpec,
   assertReleaseTag,
@@ -35,6 +36,7 @@ describe('assertReleaseTag', () => {
   it('accepts vMAJOR.MINOR.PATCH', () => {
     expect(() => assertReleaseTag('v0.1.0')).not.toThrow();
     expect(() => assertReleaseTag('v12.3.45')).not.toThrow();
+    expect(() => assertReleaseTag('v0.2.1-als.1')).not.toThrow();
   });
 
   it.each(['main', 'v1', '0.1.0', 'v0.1.0-rc.1', '--upload-pack=x', '1b929457dfb06ca2'])(
@@ -131,7 +133,7 @@ describe('applySpec', () => {
     expect(Object.keys(files)).toEqual(spec);
     const lock = JSON.parse(readFileSync(join(pkg, 'spec.lock.json'), 'utf8'));
     expect(lock).toEqual({
-      repo: 'slaclab/canopy-spec',
+      repo: REPO,
       ref: 'v9.9.9',
       commit: 'c'.repeat(40),
       files,

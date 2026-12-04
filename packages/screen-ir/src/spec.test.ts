@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { gitFiles } from '../scripts/spec-lib.mjs';
+import { gitFiles, RELEASE_TAG, REPO } from '../scripts/spec-lib.mjs';
 import { MACRO_NAME_PATTERN } from './macros.js';
 import { SCHEMA_VERSION } from './screen.js';
 import { SUPPORTED_SCHEMA_VERSIONS } from './schemaVersion.js';
@@ -38,8 +38,8 @@ const specFiles = gitFiles(pkgDir, ['spec'])
 
 describe('spec copy', () => {
   it('is pinned to a canopy-spec release tag and commit', () => {
-    expect(lock.repo).toBe('slaclab/canopy-spec');
-    expect(lock.ref).toMatch(/^v\d+\.\d+\.\d+$/);
+    expect(lock.repo).toBe(REPO);
+    expect(lock.ref).toMatch(RELEASE_TAG);
     expect(lock.commit).toMatch(/^[0-9a-f]{40}$/);
   });
 
