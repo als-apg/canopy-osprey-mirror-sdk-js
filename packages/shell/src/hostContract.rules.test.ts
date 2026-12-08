@@ -34,10 +34,10 @@ const SHEET = read('host-contract.css');
 const NAMES = Object.keys(TOKENS.names);
 /**
  * The tile-bar, weight and layer names: this sheet has no component they style, so I-1's consumer
- * rule does not apply to them. canopy-screen-runtime reads seven: its tile bar reads bar-h
- * (slaclab/canopy-screen-runtime#38) and, under the host gate, tab-min-w, tab-max-w, bar-icon and
- * tab-underline (#64); its popup menu reads shadow-dropdown and z-dropdown (#39). weight-medium
- * has no reader yet.
+ * rule does not apply to them. canopy-screen-runtime reads six: its tile bar reads bar-h
+ * (slaclab/canopy-screen-runtime#38) and, under the host gate, tab-min-w, tab-max-w and bar-icon
+ * (#64); its popup menu reads shadow-dropdown and z-dropdown (#39). weight-medium and
+ * tab-underline have no reader.
  */
 const TILE_BAR_NAMES = [
   'bar-h',
