@@ -104,6 +104,9 @@ const ROW_KEYS = [
 /** A viewer screen URL: the viewer routes only `/<category>/<id>` under `/embed` and `/s`. */
 const VIEWER_PAGE = /^\/(embed|s)\/[^/?@]+\/[^?]+/;
 
+/** The viewer tile's header row: dockview's tab row holding the tile bar and its actions. */
+const TILE_HEADER_ROW = '.dv-tabs-and-actions-container:has(.canopy-tile-bar)';
+
 const label = (row: ProbeRow) => `${row.app} ${row.selector}${row.pseudo ?? ''}`;
 const targets = (row: ProbeRow) => Object.entries(row.expect) as [string, Target][];
 const rowsWhere = (app: string, selector: string) =>
@@ -321,14 +324,11 @@ describe('hostProbes.json', () => {
     // share one browser context.
     const rows = PROBES.rows.filter((row) => row.setup.includes('dock-second-tile'));
     expect(rows.map((row) => [row.selector + (row.pseudo ?? ''), row.setup])).toEqual([
-      ['.canopy-tile-bar', ['dock-second-tile']],
+      [TILE_HEADER_ROW, ['dock-second-tile']],
       ['.canopy-tile-bar__close', ['dock-second-tile']],
       ['.canopy-tile-bar__tab', ['dock-second-tile']],
-      ['.canopy-tile-bar__grip svg', ['dock-second-tile']],
       ['.canopy-tile-bar__close svg', ['dock-second-tile']],
       ['.canopy-tile-bar__title', ['dock-second-tile']],
-      ['.canopy-tile-bar--focused', ['dock-second-tile']],
-      ['.canopy-tile-bar--focused::after', ['dock-second-tile']],
       [
         '.canopy-dock-drop-preview__rect--split .canopy-dock-drop-preview__placeholder',
         ['dock-second-tile', 'hold-tab-drag'],
@@ -339,7 +339,9 @@ describe('hostProbes.json', () => {
       expect(row.stack, label(row)).toBe(false);
       expect(row.page, label(row)).toBeUndefined();
     }
-    expect(rowsWhere('viewer', '.canopy-tile-bar')[0].expect).toEqual({
+    // The tile's header row (the bar and the actions beside it) is bar-h high on the panel
+    // surface, with the border colour's line under it: the line is its bottom border.
+    expect(rowsWhere('viewer', TILE_HEADER_ROW)[0].expect).toEqual({
       height: { contract: 'bar-h' },
       'background-color': { contract: 'bg-panel' },
       'border-bottom-color': { contract: 'border' },
@@ -353,37 +355,27 @@ describe('hostProbes.json', () => {
     });
   });
 
-  it('probes the tab widths, the icon size and the accent as the tile bar renders them', () => {
+  it('probes the tab widths and the icon size as the tile bar renders them, and no accent', () => {
     // A tab is tab-min-w to tab-max-w wide, never wider than its list.
     expect(rowsWhere('viewer', '.canopy-tile-bar__tab')[0].expect).toEqual({
       'min-width': { contract: 'tab-min-w' },
       'max-width': { mix: 'min(var(--canopy-tab-max-w), 100%)' },
     });
-    // The grip and × icons are bar-icon square under a host; standalone they keep the bar's own
-    // 12px, not the contract's standalone literal.
-    for (const selector of ['.canopy-tile-bar__grip svg', '.canopy-tile-bar__close svg']) {
-      expect(rowsWhere('viewer', selector)[0].expect, selector).toEqual({
-        width: { contract: 'bar-icon', hostOnly: true },
-        height: { contract: 'bar-icon', hostOnly: true },
-      });
-    }
-    // The focused bar's accent is tab-underline thick: its 1px bottom hairline and, under a
-    // host, a band of the rest over the bar's bottom edge. Standalone the hairline alone is the
-    // accent.
-    const [focused, band] = rowsWhere('viewer', '.canopy-tile-bar--focused');
-    expect(focused.pseudo).toBeUndefined();
-    expect(focused.expect).toEqual({
-      'border-bottom-color': { contract: 'accent' },
-      'border-bottom-width': { literal: '1px' },
+    // The × icon is bar-icon square under a host; standalone it keeps the bar's own 12px, not
+    // the contract's standalone literal.
+    expect(rowsWhere('viewer', '.canopy-tile-bar__close svg')[0].expect).toEqual({
+      width: { contract: 'bar-icon', hostOnly: true },
+      height: { contract: 'bar-icon', hostOnly: true },
     });
-    expect(band.pseudo).toBe('::after');
-    expect(band.expect).toEqual({
-      height: { mix: 'max(0px, calc(var(--canopy-tab-underline) - 1px))', hostOnly: true },
-      'background-color': { contract: 'accent', hostOnly: true },
-    });
+    // The bar has no grip (a tab drags its tab, the bar's free space the whole tile) and no
+    // accent: the focused tile shows its showing tab's title in bold, a weight the runner does
+    // not compare.
+    expect(
+      PROBES.rows.filter((row) => /tile-bar__grip|tile-bar--focused/.test(row.selector))
+    ).toEqual([]);
   });
 
-  it('probes the five tile-bar names the tile bar reads, and no weight or layer name', () => {
+  it('probes the four tile-bar names the tile bar reads, and no weight or layer name', () => {
     const probed = new Set(
       PROBES.rows.flatMap((row) =>
         targets(row).flatMap(([, target]) => {
@@ -393,9 +385,12 @@ describe('hostProbes.json', () => {
         })
       )
     );
-    for (const name of ['bar-h', 'bar-icon', 'tab-min-w', 'tab-max-w', 'tab-underline']) {
+    for (const name of ['bar-h', 'bar-icon', 'tab-min-w', 'tab-max-w']) {
       expect(probed, name).toContain(name);
     }
+    // tab-underline stays a contract name, but the viewer draws no accent band any more, so no
+    // viewer row reads it.
+    expect(probed, 'tab-underline').not.toContain('tab-underline');
     // weight-medium has no reader in the runtime; the two dropdown names need comparisons the
     // runner does not make (a weight, a z-index, a shadow).
     for (const name of ['weight-medium', 'shadow-dropdown', 'z-dropdown']) {
@@ -678,21 +673,30 @@ describe('hostProbes.json', () => {
       ['trace', '.wb-outline-row__name', { 'font-size': rows.text }],
       ['trace', '.wb-panel .wb-field__label', { 'font-size': 'text-sm' }],
     ];
+    const contractsOf = (row: ProbeRow) =>
+      Object.fromEntries(
+        targets(row).map(([property, target]) => [
+          property,
+          'contract' in target ? target.contract : undefined,
+        ])
+      );
     for (const [app, selector, contracts] of expected) {
-      const found = rowsWhere(app, selector);
+      // A recipe row is the row of its selector that probes the recipe's properties: the
+      // member row also carries the tree row probe of before (below).
+      const found = rowsWhere(app, selector).filter(
+        (row) => Object.keys(row.expect).sort().join() === Object.keys(contracts).sort().join()
+      );
       expect(found.length, selector).toBe(1);
-      expect(
-        Object.fromEntries(
-          targets(found[0]).map(([property, target]) => [
-            property,
-            'contract' in target ? target.contract : undefined,
-          ])
-        ),
-        selector
-      ).toEqual(contracts);
+      expect(contractsOf(found[0]), selector).toEqual(contracts);
     }
-    // The tree row probe of before stays.
-    expect(rowsWhere('viewer', '.nav-tree__row').length).toBe(1);
+    // The tree row probe of before stays, on a member row: the first .nav-tree__row of the
+    // sidebar is now a section's, which reads the heading recipe.
+    const memberRows = rowsWhere('viewer', '.screen-tree [data-screen-key] > .nav-tree__row');
+    expect(memberRows.map(contractsOf)).toEqual([
+      { height: 'control-h-xs', 'font-family': 'font-ui', color: 'text-primary' },
+      { height: rows.height, 'font-size': rows.text },
+    ]);
+    expect(rowsWhere('viewer', '.nav-tree__row')).toEqual([]);
   });
 
   it('keeps both footer buttons of the Save-view dialog inside its box (A2)', () => {
@@ -713,23 +717,38 @@ describe('hostProbes.json', () => {
     expect(PROBES.rows.filter((row) => row.selector.includes('delete'))).toEqual([]);
   });
 
-  it('colours the screen header actions and their icons from the contract (B1)', () => {
-    const action = '[data-testid=screen-header] .cds--header__action';
-    const rows = PROBES.rows.filter((row) => row.selector.startsWith(action));
-    expect(rows.map((row) => [row.app, row.selector, row.setup, row.expect])).toEqual([
-      ['viewer', action, [], { color: { contract: 'text-secondary', hostOnly: true } }],
-      ['viewer', `${action} svg`, [], { fill: { contract: 'text-secondary', hostOnly: true } }],
-      ['viewer', action, ['hover'], { color: { contract: 'text-primary', hostOnly: true } }],
+  it("colours the screen page head's zoom chip from the contract (B1)", () => {
+    // The page head replaced the screen header: its zoom chip is the control that stays in the
+    // head at every width, so it carries the rest, hover and focus colours the header's actions
+    // carried.
+    const chip = '.page-head__zoom-chip';
+    expect(rowsWhere('viewer', chip).map((row) => [row.setup, row.stack, row.expect])).toEqual([
       [
-        'viewer',
-        `${action} svg`,
+        [],
+        undefined,
+        {
+          height: { contract: 'control-h-xs' },
+          'border-top-left-radius': { contract: 'radius-md' },
+          color: { contract: 'text-secondary' },
+          'font-family': { contract: 'font-ui' },
+        },
+      ],
+      [
         ['hover'],
-        { fill: { contract: 'text-primary', hostOnly: true } },
+        undefined,
+        { color: { contract: 'text-primary' }, 'background-color': { contract: 'hover-tint' } },
+      ],
+      [
+        ['focus'],
+        undefined,
+        { 'outline-color': { contract: 'focus' }, 'outline-width': { literal: '2px' } },
       ],
     ]);
-    // Trace has no Carbon header any more (A39): the viewer's is the one the rule reaches.
+    // No row reaches the removed header, in the viewer or in Trace (A39).
     expect(
-      PROBES.rows.filter((r) => r.app !== 'viewer' && r.selector.includes('header__action'))
+      PROBES.rows.filter(
+        (row) => row.selector.includes('screen-header') || row.selector.includes('header__action')
+      )
     ).toEqual([]);
   });
 
