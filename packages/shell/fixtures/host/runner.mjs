@@ -93,7 +93,11 @@ export function normalizeLength(zone, value) {
 async function evaluateRow(el, arg) {
   const doc = el.ownerDocument;
   const view = doc.defaultView;
-  if (doc.fonts && doc.fonts.ready) await doc.fonts.ready;
+  // A face can stay in `loading` after its files arrived (seen in Firefox); the row is then
+  // read with the faces that did load instead of waiting out the test's timeout.
+  if (doc.fonts && doc.fonts.ready) {
+    await Promise.race([doc.fonts.ready, new Promise((done) => view.setTimeout(done, 5000))]);
+  }
 
   const gated = doc.documentElement.hasAttribute(arg.hostAttribute);
   const zone = zoneOf(el);
