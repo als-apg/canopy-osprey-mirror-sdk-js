@@ -8,11 +8,12 @@ import { serviceOutcome } from '../hare/writeOutcome.js';
 // Two spellings declare a local, and a bare `loc://<name>` refers to one:
 //
 // - `loc://<name>?type=<int|float|str|array>&init=<value>` — what the converter
-//   writes for EDM `LOC\name=<t>:<value>` locals and for the Phoebus forms it
-//   can map. Query values are percent-decoded (the converter escapes `%`, `&`
+//   writes for EDM `LOC\name=<t>:<value>` and PyDM locals. Query values are percent-decoded (the converter escapes `%`, `&`
 //   and `+` in `init`); a malformed escape is kept as written.
-// - `loc://<name><VType>(init)` — the Phoebus form, as stored screens and
-//   hand-written ones carry it. `<VType>` and `(init)` are each optional. The
+// - `loc://<name><VType>(init)` — the Phoebus form, as the converter keeps it
+//   for `.bob` locals and hand-written screens carry it. `<VType>` and
+//   `(init)` are each optional; the VType is read as Phoebus reads it, in any
+//   case and by substring (`<vdouble>`, `<long>`). The
 //   grammar is the converter's (`pydmconverter/bob/local_pv.py`), with one
 //   difference: the converter parses after macro normalisation, while a URL
 //   reaching this service may still hold an unresolved `$(NAME)` macro.
@@ -113,14 +114,15 @@ function parseDeclaration(text: string): ParsedLocUrl | null {
   return out;
 }
 
-export function parseLocUrl(address: string): ParsedLocUrl | null {
+/** A parsed URL, and whether it declares in the Phoebus form (no query `type`). */
+function parse(address: string): { parsed: ParsedLocUrl; phoebus: boolean } | null {
   if (!address.startsWith('loc://')) return null;
   const rest = address.slice('loc://'.length);
   // An initialiser may itself hold a `?`, so the whole text is tried first.
   const whole = parseDeclaration(rest);
-  if (whole && !whole.name.includes('?')) return whole;
+  if (whole && !whole.name.includes('?')) return { parsed: whole, phoebus: true };
   const queryAt = rest.indexOf('?');
-  if (queryAt === -1) return { name: rest };
+  if (queryAt === -1) return { parsed: { name: rest }, phoebus: false };
   const head = rest.slice(0, queryAt);
   const out: ParsedLocUrl = parseDeclaration(head) ?? { name: head };
   for (const pair of rest.slice(queryAt + 1).split('&')) {
@@ -131,7 +133,11 @@ export function parseLocUrl(address: string): ParsedLocUrl | null {
     if (key === 'type') out.type = value;
     else if (key === 'init' && out.init === undefined) out.init = value;
   }
-  return out;
+  return { parsed: out, phoebus: false };
+}
+
+export function parseLocUrl(address: string): ParsedLocUrl | null {
+  return parse(address)?.parsed ?? null;
 }
 
 // ── Declared types ──────────────────────────────────────────────────────────
@@ -140,22 +146,41 @@ export function parseLocUrl(address: string): ParsedLocUrl | null {
 type LocalType = 'number' | 'string' | 'number[]' | 'string[]' | 'unsupported';
 type LocalValue = number | string | number[] | string[];
 
-const VTYPES: Record<string, LocalType> = {
-  VDouble: 'number',
-  VLong: 'number',
-  VInt: 'number',
-  VEnum: 'number',
-  VString: 'string',
-  VDoubleArray: 'number[]',
-  VStringArray: 'string[]',
-};
+/**
+ * Phoebus `ValueHelper.parseType`: the first of these names the VType holds, in
+ * any case (`<vdouble>`, `<long>`, `<String>`); `VEnum` is a number here.
+ */
+const VTYPES: readonly (readonly [string, LocalType])[] = [
+  ['doublearray', 'number[]'],
+  ['double', 'number'],
+  ['stringarray', 'string[]'],
+  ['string', 'string'],
+  ['enum', 'number'],
+  ['long', 'number'],
+  ['int', 'number'],
+];
+
+function vtypeMatch(vtype: string): readonly [string, LocalType] | undefined {
+  const lower = vtype.toLowerCase();
+  return VTYPES.find(([name]) => lower.includes(name));
+}
+
+function vtypeOf(vtype: string): LocalType {
+  return vtypeMatch(vtype)?.[1] ?? 'unsupported';
+}
+
+/**
+ * Fraction digits Phoebus shows for a local number: its local PVs carry a
+ * display of precision 3, so `loc://g(1.5)` reads 1.500.
+ */
+const PHOEBUS_PRECISION = 3;
 
 const QUERY_TYPES: Record<string, LocalType> = { int: 'number', float: 'number', str: 'string' };
 
 /** The type a URL names, or undefined when it names none (the value then decides). */
 function declaredType(parsed: ParsedLocUrl): LocalType | undefined {
   if (parsed.vtype !== undefined) {
-    return Object.hasOwn(VTYPES, parsed.vtype) ? VTYPES[parsed.vtype] : 'unsupported';
+    return vtypeOf(parsed.vtype);
   }
   if (parsed.type !== undefined && Object.hasOwn(QUERY_TYPES, parsed.type)) {
     return QUERY_TYPES[parsed.type];
@@ -239,11 +264,40 @@ function storedValue(value: PVWriteValue): LocalValue {
   return items.every((item) => typeof item === 'number') ? (items as number[]) : items.map(String);
 }
 
+/**
+ * Whether a Phoebus declaration makes a scalar number: a numeric VType other
+ * than an enum (which Phoebus shows by its label), or no VType and a number.
+ */
+function showsAsNumber(
+  parsed: ParsedLocUrl,
+  type: LocalType | undefined,
+  value: LocalValue | undefined
+): boolean {
+  if (parsed.vtype !== undefined) {
+    return type === 'number' && vtypeMatch(parsed.vtype)?.[0] !== 'enum';
+  }
+  return typeof value === 'number';
+}
+
+/** The text and precision a value shows with on `pv`. */
+function display(pv: LocalPV, value: LocalValue): Pick<PVData, 'displayValue' | 'precision'> {
+  if (pv.numbers === 'phoebus' && typeof value === 'number') {
+    return { displayValue: value.toFixed(PHOEBUS_PRECISION), precision: PHOEBUS_PRECISION };
+  }
+  return { displayValue: String(value), precision: 0 };
+}
+
 interface LocalPV {
   data: PVData;
   initialized: boolean;
   /** The first type a declaration named for this local; later ones must agree. */
   type?: LocalType;
+  /**
+   * How a number shows, fixed by the first declaration that types or
+   * initialises the local: `phoebus` (3 fraction digits) for a number declared
+   * in the Phoebus form, `plain` otherwise; unset until then.
+   */
+  numbers?: 'phoebus' | 'plain';
   listeners: Set<PVListener>;
 }
 
@@ -255,6 +309,11 @@ interface LocalPV {
  *   on first sight; later declarations are ignored (first-wins, PyDM
  *   semantics). Short-form references before any declaration read as
  *   disconnected until one arrives or something puts a value.
+ * - Each spelling keeps its source's display: a scalar number declared in
+ *   the Phoebus form shows with 3 fraction digits (`loc://g(1.5)` reads
+ *   1.500, as in Phoebus), before and after writes; the query form shows a
+ *   number as written (`1.5`). The first declaration that types or
+ *   initialises a local decides.
  * - A declaration that cannot be honoured — a VType with no local form, or a
  *   type other than the one first declared for the name — is ignored with one
  *   `console.warn` per name. Nothing throws: `PVService` has no error channel.
@@ -287,6 +346,7 @@ export class LocalPVService implements PVService {
       pv.data = { ...pv.data, connected: false };
       pv.initialized = false;
       pv.type = undefined;
+      pv.numbers = undefined;
       for (const listener of pv.listeners) listener(pv.data);
     }
     // Keep entries with live listeners so re-declarations reattach; drop idle ones.
@@ -303,7 +363,7 @@ export class LocalPVService implements PVService {
   }
 
   private entry(address: string): LocalPV {
-    const parsed = parseLocUrl(address) ?? { name: address };
+    const { parsed, phoebus } = parse(address) ?? { parsed: { name: address }, phoebus: false };
     let pv = this.pvs.get(parsed.name);
     if (!pv) {
       pv = {
@@ -342,12 +402,15 @@ export class LocalPVService implements PVService {
       pv.type = type;
     }
     const value = pv.initialized ? undefined : initialValue(parsed, type);
+    if (pv.numbers === undefined && (type !== undefined || value !== undefined)) {
+      pv.numbers = phoebus && showsAsNumber(parsed, type, value) ? 'phoebus' : 'plain';
+    }
     if (value !== undefined) {
       pv.initialized = true;
       pv.data = {
         ...pv.data,
         value,
-        displayValue: String(value),
+        ...display(pv, value),
         valueKind: kindOf(value),
         connected: true,
         timestamp: Date.now(),
@@ -387,7 +450,7 @@ export class LocalPVService implements PVService {
     pv.data = {
       ...pv.data,
       value,
-      displayValue: String(value),
+      ...display(pv, value),
       valueKind: kindOf(value),
       connected: true,
       timestamp: Date.now(),

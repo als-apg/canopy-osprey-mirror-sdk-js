@@ -333,6 +333,62 @@ describe('LocalPVService', () => {
     expect(declared('loc://a<VDoubleArray>()').value).toEqual([]);
   });
 
+  // Phoebus shows a local number with 3 fraction digits (`loc://g(1.5)` reads 1.500).
+  it.each([
+    ['loc://g(1)', '1.000'],
+    ['loc://g(1.5)', '1.500'],
+    ['loc://g<VDouble>(2)', '2.000'],
+    ['loc://g<VLong>(2)', '2.000'],
+    ['loc://g<VInt>(-3)', '-3.000'],
+  ])('%s shows %s at precision 3, as Phoebus does', (url, displayValue) => {
+    expect(declared(url)).toMatchObject({ displayValue, precision: 3 });
+  });
+
+  it('a written number on a Phoebus local shows at precision 3', () => {
+    const service = new LocalPVService();
+    const listener = vi.fn();
+    service.subscribe('loc://g(1.5)', listener);
+    service.put('loc://g', 2.5);
+    expect(listener.mock.lastCall![0]).toMatchObject({ displayValue: '2.500', precision: 3 });
+    service.put('loc://g(1.5)', 1 / 3);
+    expect(listener.mock.lastCall![0].displayValue).toBe('0.333');
+  });
+
+  it('a query-form, string, enum or array local keeps its plain text', () => {
+    expect(declared('loc://q?type=float&init=1.5')).toMatchObject({
+      displayValue: '1.5',
+      precision: 0,
+    });
+    expect(declared('loc://q?type=int&init=1')).toMatchObject({ displayValue: '1', precision: 0 });
+    expect(declared('loc://s("12")')).toMatchObject({ displayValue: '12', precision: 0 });
+    expect(declared('loc://s<VString>(12)')).toMatchObject({ displayValue: '12', precision: 0 });
+    expect(declared('loc://e<VEnum>(1)')).toMatchObject({ displayValue: '1', precision: 0 });
+    expect(declared('loc://a<VDoubleArray>(1, 2)')).toMatchObject({ displayValue: '1,2' });
+
+    const service = new LocalPVService();
+    const listener = vi.fn();
+    service.subscribe('loc://q?type=float&init=1.5', listener);
+    service.put('loc://q', 2.5);
+    expect(listener.mock.lastCall![0]).toMatchObject({ displayValue: '2.5', precision: 0 });
+  });
+
+  // Phoebus `ValueHelper.parseType`: case-insensitive, by substring, first match wins.
+  it.each([
+    ['loc://x<vdouble>(2)', 2, 'scalar'],
+    ['loc://x<double>(2)', 2, 'scalar'],
+    ['loc://x<long>(4)', 4, 'scalar'],
+    ['loc://x<int>(5)', 5, 'scalar'],
+    ['loc://x<VSTRING>(a)', 'a', 'string'],
+    ['loc://x<string>("a")', 'a', 'string'],
+    ['loc://x<doublearray>(1, 2)', [1, 2], 'waveform'],
+    ['loc://x<vstringarray>(a, b)', ['a', 'b'], 'waveform'],
+  ])('%s reads its VType as Phoebus does', (url, value, valueKind) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(declared(url)).toMatchObject({ value, valueKind, connected: true });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('a VType without an initialiser leaves the local disconnected', () => {
     expect(declared('loc://x<VDouble>').connected).toBe(false);
   });
