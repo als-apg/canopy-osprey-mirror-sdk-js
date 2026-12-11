@@ -83,12 +83,15 @@ export interface UnknownWidgetProps {
  * - `open_display` opens another screen; `target` chooses where it lands.
  * - `write_pv` writes a literal value to a PV.
  * - `execute` runs a shell command (the runtime may refuse it).
+ * - `run_script` runs a script of the source screen (a Phoebus script action);
+ *   `file` names the script file, absent when the script is kept inside the
+ *   source screen.
  * - `open_webpage` / `open_file` open a URL or a file.
  * - `close_display` closes the screen hosting the widget.
  *
  * {@link isAction} checks field types only; it does not judge whether an action is
- * safe to run. A runtime must refuse `execute` and `open_file` unless its
- * deployment enables them, since opening a file with the system's default program
+ * safe to run. A runtime must refuse `execute`, `run_script` and `open_file` unless
+ * its deployment enables them, since opening a file with the system's default program
  * can run a program. Before it opens an `open_webpage` `url`, a runtime must expand
  * its macros and parse it the way a browser does (the WHATWG URL parser). It opens
  * the URL only if it is relative or its scheme, compared case-insensitively, is
@@ -104,6 +107,7 @@ export type Action =
     }
   | { readonly type: 'write_pv'; readonly pvName: string; readonly value: string | number }
   | { readonly type: 'execute'; readonly command: string; readonly description?: string }
+  | { readonly type: 'run_script'; readonly file?: string; readonly description?: string }
   | { readonly type: 'open_webpage'; readonly url: string }
   | { readonly type: 'open_file'; readonly file: string }
   | { readonly type: 'close_display' };
@@ -131,6 +135,8 @@ export function isAction(x: unknown): x is Action {
       );
     case 'execute':
       return typeof x.command === 'string' && isOptionalString(x.description);
+    case 'run_script':
+      return isOptionalString(x.file) && isOptionalString(x.description);
     case 'open_webpage':
       return typeof x.url === 'string';
     case 'open_file':
