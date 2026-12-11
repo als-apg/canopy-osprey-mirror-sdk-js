@@ -1,6 +1,6 @@
 {
   "id": "group",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Logical container grouping child widgets. Children keep absolute screen coordinates (the IR geometry contract).",
   "supportsPv": false,
   "supportsRules": true,
@@ -17,6 +17,10 @@
           "grid"
         ],
         "default": "absolute"
+      },
+      "name": {
+        "type": "string",
+        "description": "The group's name, which an embedded-display's group selects."
       }
     }
   }

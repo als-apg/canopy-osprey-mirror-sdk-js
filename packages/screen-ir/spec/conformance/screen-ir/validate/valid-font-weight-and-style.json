@@ -1,0 +1,66 @@
+{
+  "description": "`fontWeight` and `fontStyle` beside `fontSize` on a label and a readout.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "text-label",
+          "props": {
+            "text": "Beam current",
+            "fontSize": 14,
+            "fontWeight": "bold"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 20
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-label",
+          "props": {
+            "pv": "DEMO:CURRENT",
+            "fontSize": 12,
+            "fontStyle": "italic"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 40,
+            "width": 80,
+            "height": 20
+          }
+        }
+      ]
+    }
+  }
+}

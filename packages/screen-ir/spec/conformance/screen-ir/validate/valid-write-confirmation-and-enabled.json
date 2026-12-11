@@ -1,0 +1,64 @@
+{
+  "description": "`actionsAsMenu`, `confirmWrites` and `confirmText` on a clickable widget, and `enabled` taken from a macro.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "rectangle",
+          "props": {
+            "actionsAsMenu": true,
+            "confirmWrites": true,
+            "confirmText": "Reset the interlock?",
+            "enabled": "$(EN)",
+            "actions": [
+              {
+                "type": "open_display",
+                "file": "orbit.screen.json",
+                "target": "tab"
+              },
+              {
+                "type": "write_pv",
+                "pvName": "DEMO:RESET",
+                "value": 1
+              }
+            ]
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 20
+          }
+        }
+      ]
+    }
+  }
+}

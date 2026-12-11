@@ -1,6 +1,6 @@
 {
   "id": "text-label",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Static text label with no PV binding.",
   "supportsPv": false,
   "supportsRules": true,
@@ -34,6 +34,21 @@
         ],
         "default": "left"
       },
+      "verticalAlign": {
+        "type": "string",
+        "enum": [
+          "top",
+          "middle",
+          "bottom"
+        ],
+        "default": "middle",
+        "description": "Where the text block sits in the label's box."
+      },
+      "wordWrap": {
+        "type": "boolean",
+        "default": false,
+        "description": "true breaks lines at spaces to fit the box's width; false breaks only at authored line breaks."
+      },
       "foregroundColor": {
         "type": "string"
       },
@@ -43,6 +58,24 @@
       "fontSize": {
         "type": "number",
         "title": "Font Size (px)"
+      },
+      "fontWeight": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "bold"
+        ],
+        "default": "normal",
+        "title": "Font Weight"
+      },
+      "fontStyle": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "italic"
+        ],
+        "default": "normal",
+        "title": "Font Style"
       }
     }
   }
