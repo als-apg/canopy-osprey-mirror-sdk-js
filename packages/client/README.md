@@ -426,8 +426,9 @@ serializes snake_case to camelCase on the wire):
 - `src/health.ts` — `HeartbeatDTO`, every module's `/health/watchdog`
   (`canopy.contracts.health`)
 - `src/pv/` — the `PVService` abstraction and its local implementations
-  (`MockPVService`, `LocalPVService` for `loc://name?type=&init=` PVs,
-  `RoutedPVService` for scheme-prefix routing)
+  (`MockPVService`, `LocalPVService` for `loc://name?type=&init=` and
+  Phoebus `loc://name<VType>(init)` PVs, `RoutedPVService` for scheme-prefix
+  routing)
 
 ## Migrating from 0.1
 
