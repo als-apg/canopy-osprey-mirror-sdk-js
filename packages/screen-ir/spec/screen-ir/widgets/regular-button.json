@@ -1,8 +1,8 @@
 {
   "id": "regular-button",
-  "version": "1.0.1",
-  "description": "Action button with no PV binding. Use with rules or navigation actions.",
-  "supportsPv": false,
+  "version": "1.1.0",
+  "description": "Action button: a click runs its actions. Its optional readbackPV is a state channel it never writes.",
+  "supportsPv": true,
   "supportsRules": true,
   "supportsChildren": false,
   "propSchema": {
@@ -14,6 +14,11 @@
     "properties": {
       "label": {
         "type": "string"
+      },
+      "readbackPV": {
+        "type": "string",
+        "format": "pv-channel",
+        "description": "The button's state channel: its alarm border, its disconnected cue and its right-click channel menu follow it. A click never writes it."
       },
       "kind": {
         "type": "string",
@@ -49,6 +54,24 @@
       "fontSize": {
         "type": "number",
         "title": "Font Size (px)"
+      },
+      "fontWeight": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "bold"
+        ],
+        "default": "normal",
+        "title": "Font Weight"
+      },
+      "fontStyle": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "italic"
+        ],
+        "default": "normal",
+        "title": "Font Style"
       }
     }
   }

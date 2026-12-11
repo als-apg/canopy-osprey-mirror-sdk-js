@@ -13,6 +13,8 @@ const variants: Action[] = [
   { type: 'open_webpage', url: 'https://example.org' },
   { type: 'open_file', file: 'notes.txt' },
   { type: 'close_display' },
+  { type: 'run_script' },
+  { type: 'run_script', file: 'scripts/reset.py', description: 'Reset' },
 ];
 
 describe('isAction', () => {
@@ -41,6 +43,8 @@ describe('isAction', () => {
     ['execute numeric description', { type: 'execute', command: 'x', description: 3 }],
     ['open_webpage without url', { type: 'open_webpage' }],
     ['open_file without file', { type: 'open_file' }],
+    ['run_script numeric file', { type: 'run_script', file: 3 }],
+    ['run_script boolean description', { type: 'run_script', description: false }],
   ])('rejects %s', (_label, v) => {
     expect(isAction(v)).toBe(false);
   });

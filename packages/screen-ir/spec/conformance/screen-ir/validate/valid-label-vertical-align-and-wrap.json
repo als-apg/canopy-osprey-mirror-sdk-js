@@ -1,0 +1,51 @@
+{
+  "description": "A `text-label` with `verticalAlign` and `wordWrap`: its text starts at the top of the box and wraps at spaces.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "text-label",
+          "props": {
+            "text": "Orbit feedback is off while the beam is below 10 mA",
+            "verticalAlign": "top",
+            "wordWrap": true
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 60
+          }
+        }
+      ]
+    }
+  }
+}

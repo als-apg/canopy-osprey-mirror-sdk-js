@@ -1,6 +1,6 @@
 {
   "id": "pv-radio-group",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Mutually exclusive enum selector for a PV with enum_strings. Authored in the Screen Builder; converter does not auto-translate clusters of QRadioButtons (use a pv-enum-combobox for migrated screens).",
   "supportsPv": true,
   "supportsRules": true,
@@ -31,6 +31,24 @@
       "fontSize": {
         "type": "number",
         "title": "Font Size (px)"
+      },
+      "fontWeight": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "bold"
+        ],
+        "default": "normal",
+        "title": "Font Weight"
+      },
+      "fontStyle": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "italic"
+        ],
+        "default": "normal",
+        "title": "Font Style"
       }
     }
   }

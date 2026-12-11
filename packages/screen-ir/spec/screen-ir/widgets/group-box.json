@@ -1,6 +1,6 @@
 {
   "id": "group-box",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Visual container with a title heading and absolute-positioned children.",
   "supportsPv": false,
   "supportsRules": true,
@@ -15,6 +15,10 @@
       "flat": {
         "type": "boolean",
         "default": false
+      },
+      "name": {
+        "type": "string",
+        "description": "The group's name, which an embedded-display's group selects."
       }
     }
   }
