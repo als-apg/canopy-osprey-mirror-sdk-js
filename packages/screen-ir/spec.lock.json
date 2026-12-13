@@ -1,7 +1,7 @@
 {
   "repo": "als-apg/canopy-osprey-mirror-spec",
   "ref": "v0.4.0-als.1",
-  "commit": "84095259d8744e3db38fc7ead5dc58b623f5ab45",
+  "commit": "37376443e1c3b033105563eb704eafa12bce8f38",
   "files": {
     "LICENSE.md": "86c94e96fc7e25906b57512a7a87dd491a12adb72fd7a8184403bf649aa90769",
     "conformance/case.schema.json": "2362a51b7f13e4ff5b62b7f23279ead1fd4680e0f76de0063f508f79cd8faae3",
