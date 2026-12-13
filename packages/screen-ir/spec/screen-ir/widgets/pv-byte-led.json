@@ -1,6 +1,6 @@
 {
   "id": "pv-byte-led",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Multi-bit status indicator: a row of LEDs driven by individual bits of an integer PV.",
   "supportsPv": true,
   "supportsRules": true,
@@ -43,6 +43,48 @@
       "offColor": {
         "type": "string",
         "default": "#444444"
+      },
+      "bigEndian": {
+        "type": "boolean",
+        "default": false,
+        "description": "Draw the highest bit first (left, or top when vertical). Default: the bit at `shift` first."
+      },
+      "square": {
+        "type": "boolean",
+        "default": false,
+        "description": "Square LEDs that fill their cell, instead of round ones."
+      },
+      "labels": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "One label per bit: the first for the bit at `shift`, the next for the bit above it. A bit past the end of the list has none."
+      },
+      "foregroundColor": {
+        "type": "string"
+      },
+      "fontSize": {
+        "type": "number",
+        "title": "Font Size (px)"
+      },
+      "fontWeight": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "bold"
+        ],
+        "default": "normal",
+        "title": "Font Weight"
+      },
+      "fontStyle": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "italic"
+        ],
+        "default": "normal",
+        "title": "Font Style"
       }
     }
   }

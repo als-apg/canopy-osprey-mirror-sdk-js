@@ -1,6 +1,6 @@
 {
   "id": "embedded-display",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Loads another .screen.json document with optional macro forwarding.",
   "supportsPv": false,
   "supportsRules": true,
@@ -28,6 +28,18 @@
         "type": "string",
         "title": "Group",
         "description": "Show only one group of the embedded screen: the children of its first top-level group or group-box whose name equals this, after macro expansion, moved to the top-left corner, the screen sized to their bounding box and drawn on the group's background. No such group: the whole screen. A rule can target it."
+      },
+      "resize": {
+        "type": "string",
+        "enum": [
+          "crop",
+          "scroll",
+          "fit",
+          "stretch",
+          "size-to-content"
+        ],
+        "default": "crop",
+        "description": "How the embedded screen fits the box; see the README."
       }
     }
   }

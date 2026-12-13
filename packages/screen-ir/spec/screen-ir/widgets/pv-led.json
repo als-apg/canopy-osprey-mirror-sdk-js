@@ -1,6 +1,6 @@
 {
   "id": "pv-led",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Status indicator that lights up based on a PV value.",
   "supportsPv": true,
   "supportsRules": true,
@@ -34,6 +34,12 @@
       "alarmSensitive": {
         "type": "boolean",
         "default": true
+      },
+      "bit": {
+        "type": "integer",
+        "minimum": -1,
+        "maximum": 31,
+        "description": "The bit of the channel's integer value the widget shows (and, for a control, the only bit it writes). -1: the whole value."
       }
     }
   }

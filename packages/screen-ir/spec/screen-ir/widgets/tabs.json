@@ -1,6 +1,6 @@
 {
   "id": "tabs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Multi-page container. Each tab is one named pane; children are assigned to tabs by index.",
   "supportsPv": false,
   "supportsRules": true,
@@ -31,6 +31,48 @@
         "type": "integer",
         "minimum": 0,
         "default": 0
+      },
+      "tabDirection": {
+        "type": "string",
+        "enum": [
+          "horizontal",
+          "vertical"
+        ],
+        "default": "horizontal",
+        "description": "horizontal: the headers are a row above the pages. vertical: a column left of them."
+      },
+      "tabHeight": {
+        "type": "number",
+        "minimum": 0,
+        "default": 30,
+        "description": "The height of a header, in authored px."
+      },
+      "tabWidth": {
+        "type": "number",
+        "minimum": 0,
+        "description": "With it, each header is a button this wide and tabHeight high, and a column of headers is this wide."
+      },
+      "tabSpacing": {
+        "type": "number",
+        "minimum": 0,
+        "default": 2,
+        "description": "The gap between header buttons (with tabWidth), in authored px."
+      },
+      "selectedColor": {
+        "type": "string",
+        "description": "The selected header's colour."
+      },
+      "deselectedColor": {
+        "type": "string",
+        "description": "The colour of the headers that are not selected."
+      },
+      "backgroundColor": {
+        "type": "string",
+        "description": "Fills the page area."
+      },
+      "fontSize": {
+        "type": "number",
+        "title": "Font Size (px)"
       }
     }
   }

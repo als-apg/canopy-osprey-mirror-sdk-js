@@ -1,6 +1,6 @@
 {
   "id": "pv-spinbox",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Numeric spinbox bound to a PV. Writes the value on change.",
   "supportsPv": true,
   "supportsRules": true,
@@ -41,6 +41,45 @@
       "alarmSensitive": {
         "type": "boolean",
         "default": false
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "default",
+          "decimal",
+          "exponential",
+          "engineering",
+          "compact",
+          "significant",
+          "hex",
+          "binary",
+          "string"
+        ],
+        "default": "default",
+        "description": "How a number is written; see the README. default and string leave the text to the channel."
+      },
+      "increment": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "default": 1,
+        "description": "The step of the step buttons and arrow keys."
+      },
+      "buttonsOnLeft": {
+        "type": "boolean",
+        "default": false,
+        "description": "Puts the step buttons left of the value."
+      },
+      "fontSize": {
+        "type": "number",
+        "title": "Font Size (px)"
+      },
+      "foregroundColor": {
+        "type": "string",
+        "description": "The value's colour."
+      },
+      "backgroundColor": {
+        "type": "string",
+        "description": "The field's colour."
       }
     }
   }

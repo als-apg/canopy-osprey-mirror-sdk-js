@@ -1,6 +1,6 @@
 {
   "id": "pv-text-input",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Editable text field bound to a PV. Writes on Enter.",
   "supportsPv": true,
   "supportsRules": true,
@@ -29,7 +29,8 @@
       },
       "writeOnEnter": {
         "type": "boolean",
-        "default": true
+        "default": true,
+        "description": "true: Enter writes the typed value; leaving the field without Enter writes nothing, and the field shows the channel's value again. false: the entry does not write."
       },
       "placeholder": {
         "type": "string"
@@ -59,6 +60,45 @@
         ],
         "default": "normal",
         "title": "Font Style"
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "default",
+          "decimal",
+          "exponential",
+          "engineering",
+          "compact",
+          "significant",
+          "hex",
+          "binary",
+          "string"
+        ],
+        "default": "default",
+        "description": "How a number is written; see the README. default and string leave the text to the channel."
+      },
+      "precision": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Digits for format; the channel's precision when absent or when precisionFromPV is true."
+      },
+      "precisionFromPV": {
+        "type": "boolean",
+        "default": true,
+        "description": "false: the widget's own precision wins over the channel's."
+      },
+      "showUnits": {
+        "type": "boolean",
+        "default": false,
+        "description": "Shows the channel's units after the value."
+      },
+      "foregroundColor": {
+        "type": "string",
+        "description": "The text's colour."
+      },
+      "backgroundColor": {
+        "type": "string",
+        "description": "The field's colour."
       }
     }
   }

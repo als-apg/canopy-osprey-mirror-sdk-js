@@ -1,0 +1,88 @@
+{
+  "description": "A `pv-radio-group` of push buttons with its own items, a coloured `pv-enum-combobox` and a coloured `pv-slider`.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-radio-group",
+          "props": {
+            "pv": "DEMO:MODE",
+            "variant": "buttons",
+            "items": [
+              "Off",
+              "On"
+            ],
+            "itemsFromPV": false,
+            "selectedColor": "#c8c8c8",
+            "foregroundColor": "#000000",
+            "backgroundColor": "#e0e0e0"
+          },
+          "geometry": {
+            "x": 5,
+            "y": 5,
+            "width": 90,
+            "height": 25
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-enum-combobox",
+          "props": {
+            "pv": "DEMO:MODE",
+            "foregroundColor": "#000000",
+            "backgroundColor": "#ffffff"
+          },
+          "geometry": {
+            "x": 5,
+            "y": 35,
+            "width": 90,
+            "height": 25
+          }
+        },
+        {
+          "id": "w-004",
+          "type": "pv-slider",
+          "props": {
+            "pv": "DEMO:SET",
+            "foregroundColor": "#000000",
+            "backgroundColor": "#d0d0d0"
+          },
+          "geometry": {
+            "x": 5,
+            "y": 65,
+            "width": 90,
+            "height": 25
+          }
+        }
+      ]
+    }
+  }
+}
