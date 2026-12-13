@@ -1,6 +1,6 @@
 {
   "id": "pv-radio-group",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Mutually exclusive enum selector for a PV with enum_strings. Authored in the Screen Builder; converter does not auto-translate clusters of QRadioButtons (use a pv-enum-combobox for migrated screens).",
   "supportsPv": true,
   "supportsRules": true,
@@ -49,6 +49,38 @@
         ],
         "default": "normal",
         "title": "Font Style"
+      },
+      "variant": {
+        "type": "string",
+        "enum": [
+          "buttons",
+          "radio"
+        ],
+        "description": "buttons: a row or column of push buttons, the selected one in selectedColor. radio: radio buttons. Absent: the viewer's own look."
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "The items offered, in order, when itemsFromPV is false or the channel has no states."
+      },
+      "itemsFromPV": {
+        "type": "boolean",
+        "default": true,
+        "description": "true: the channel's states are the items when it has them."
+      },
+      "selectedColor": {
+        "type": "string",
+        "description": "The face of the selected button (variant buttons)."
+      },
+      "foregroundColor": {
+        "type": "string",
+        "description": "The text's colour."
+      },
+      "backgroundColor": {
+        "type": "string",
+        "description": "The face of the buttons that are not selected, or the box behind the radio buttons."
       }
     }
   }

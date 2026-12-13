@@ -1,6 +1,6 @@
 {
   "id": "regular-button",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Action button: a click runs its actions. Its optional readbackPV is a state channel it never writes.",
   "supportsPv": true,
   "supportsRules": true,
@@ -72,6 +72,19 @@
         ],
         "default": "normal",
         "title": "Font Style"
+      },
+      "transparent": {
+        "type": "boolean",
+        "default": false,
+        "description": "Draws no button face, only the label."
+      },
+      "foregroundColor": {
+        "type": "string",
+        "description": "The label's colour."
+      },
+      "backgroundColor": {
+        "type": "string",
+        "description": "The face's colour."
       }
     }
   }

@@ -1,0 +1,57 @@
+{
+  "description": "A `pv-meter` with its own colours for scale, background, needle and knob, and bold text.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-meter",
+          "props": {
+            "pv": "DEMO:P",
+            "min": 0,
+            "max": 10,
+            "foregroundColor": "#000000",
+            "backgroundColor": "#ffffff",
+            "needleColor": "#ff0507",
+            "knobColor": "#b1a69b",
+            "fontSize": 12,
+            "fontWeight": "bold"
+          },
+          "geometry": {
+            "x": 5,
+            "y": 5,
+            "width": 90,
+            "height": 90
+          }
+        }
+      ]
+    }
+  }
+}

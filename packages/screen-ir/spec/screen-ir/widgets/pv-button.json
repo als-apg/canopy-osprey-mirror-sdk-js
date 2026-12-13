@@ -1,6 +1,6 @@
 {
   "id": "pv-button",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Action button that writes press/release values to a PV.",
   "supportsPv": true,
   "supportsRules": true,
@@ -107,6 +107,25 @@
       },
       "backgroundColor": {
         "type": "string"
+      },
+      "bit": {
+        "type": "integer",
+        "minimum": -1,
+        "maximum": 31,
+        "description": "The bit of the channel's integer value the widget shows (and, for a control, the only bit it writes). -1: the whole value."
+      },
+      "onImage": {
+        "type": "string",
+        "description": "An image drawn as the face while the readback is on."
+      },
+      "offImage": {
+        "type": "string",
+        "description": "An image drawn as the face while the readback is off or not connected."
+      },
+      "transparent": {
+        "type": "boolean",
+        "default": false,
+        "description": "Draws no button face, only the label or image."
       }
     }
   }

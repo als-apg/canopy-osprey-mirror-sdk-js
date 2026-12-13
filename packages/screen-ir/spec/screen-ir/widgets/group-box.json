@@ -1,6 +1,6 @@
 {
   "id": "group-box",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Visual container with a title heading and absolute-positioned children.",
   "supportsPv": false,
   "supportsRules": true,
@@ -19,6 +19,49 @@
       "name": {
         "type": "string",
         "description": "The group's name, which an embedded-display's group selects."
+      },
+      "foregroundColor": {
+        "type": "string",
+        "description": "The title's colour, and the frame's when there is no lineColor."
+      },
+      "lineColor": {
+        "type": "string",
+        "description": "The frame's colour; with titleStyle bar also the fill of the title bar."
+      },
+      "backgroundColor": {
+        "type": "string",
+        "description": "Fills the box."
+      },
+      "fontSize": {
+        "type": "number",
+        "title": "Font Size (px)"
+      },
+      "fontWeight": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "bold"
+        ],
+        "default": "normal",
+        "title": "Font Weight"
+      },
+      "fontStyle": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "italic"
+        ],
+        "default": "normal",
+        "title": "Font Style"
+      },
+      "titleStyle": {
+        "type": "string",
+        "enum": [
+          "frame",
+          "bar"
+        ],
+        "default": "frame",
+        "description": "Where the title sits; see the README."
       }
     }
   }

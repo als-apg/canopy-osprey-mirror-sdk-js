@@ -1,6 +1,6 @@
 {
   "id": "pv-slider",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Slider control bound to a PV setpoint.",
   "supportsPv": true,
   "supportsRules": true,
@@ -33,6 +33,14 @@
           "vertical"
         ],
         "default": "horizontal"
+      },
+      "foregroundColor": {
+        "type": "string",
+        "description": "The colour of the text and the track."
+      },
+      "backgroundColor": {
+        "type": "string",
+        "description": "Fills the box."
       }
     }
   }

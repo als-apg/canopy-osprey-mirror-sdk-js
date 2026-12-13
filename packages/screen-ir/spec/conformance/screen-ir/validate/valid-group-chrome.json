@@ -1,0 +1,69 @@
+{
+  "description": "A titled `group-box` with its title in a bar, its colours and its font, beside an untitled `group` with a frame and a fill.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "group-box",
+          "props": {
+            "title": "Vacuum",
+            "foregroundColor": "#ffffff",
+            "lineColor": "#3050a0",
+            "backgroundColor": "#e0e0e0",
+            "fontSize": 14,
+            "fontWeight": "bold",
+            "titleStyle": "bar"
+          },
+          "geometry": {
+            "x": 5,
+            "y": 5,
+            "width": 45,
+            "height": 90
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "group",
+          "props": {
+            "lineColor": "#000000",
+            "backgroundColor": "#f0f0f0"
+          },
+          "geometry": {
+            "x": 55,
+            "y": 5,
+            "width": 40,
+            "height": 90
+          }
+        }
+      ]
+    }
+  }
+}

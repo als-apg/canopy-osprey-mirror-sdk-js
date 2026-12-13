@@ -1,6 +1,6 @@
 {
   "id": "group",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Logical container grouping child widgets. Children keep absolute screen coordinates (the IR geometry contract).",
   "supportsPv": false,
   "supportsRules": true,
@@ -21,6 +21,14 @@
       "name": {
         "type": "string",
         "description": "The group's name, which an embedded-display's group selects."
+      },
+      "lineColor": {
+        "type": "string",
+        "description": "Draws a frame at the box's edge in this colour."
+      },
+      "backgroundColor": {
+        "type": "string",
+        "description": "Fills the box."
       }
     }
   }

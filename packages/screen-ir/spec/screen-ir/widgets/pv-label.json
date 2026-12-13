@@ -1,6 +1,6 @@
 {
   "id": "pv-label",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Displays a PV value as text with optional units, formatting, and alarm coloring.",
   "supportsPv": true,
   "supportsRules": true,
@@ -52,12 +52,17 @@
         "type": "string",
         "enum": [
           "default",
+          "decimal",
           "exponential",
+          "engineering",
+          "compact",
+          "significant",
           "hex",
           "binary",
           "string"
         ],
-        "default": "default"
+        "default": "default",
+        "description": "How a number is written; see the README. default and string leave the text to the channel."
       },
       "foregroundColor": {
         "type": "string"
@@ -95,6 +100,11 @@
           "right"
         ],
         "default": "left"
+      },
+      "precisionFromPV": {
+        "type": "boolean",
+        "default": true,
+        "description": "false: the widget's own precision wins over the channel's."
       }
     }
   }

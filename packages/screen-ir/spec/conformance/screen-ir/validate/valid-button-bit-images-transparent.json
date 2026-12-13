@@ -1,0 +1,69 @@
+{
+  "description": "A `pv-button` on bit 3 of its channel with on and off images, and a transparent `regular-button` in its own colours.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-button",
+          "props": {
+            "pv": "DEMO:WORD",
+            "bit": 3,
+            "onImage": "on.png",
+            "offImage": "off.png",
+            "transparent": true
+          },
+          "geometry": {
+            "x": 5,
+            "y": 5,
+            "width": 40,
+            "height": 30
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "regular-button",
+          "props": {
+            "label": "Open",
+            "transparent": true,
+            "foregroundColor": "#000080",
+            "backgroundColor": "#c0c0c0"
+          },
+          "geometry": {
+            "x": 55,
+            "y": 5,
+            "width": 40,
+            "height": 30
+          }
+        }
+      ]
+    }
+  }
+}
