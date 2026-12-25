@@ -5,7 +5,7 @@ import type {
   WriteOutcome,
 } from '../hare/types.js';
 import { serviceOutcome } from '../hare/writeOutcome.js';
-import type { PVService, PVData, PVListener } from './PVService.js';
+import type { PVService, PVData, PVListener, SubscribeOptions } from './PVService.js';
 
 /**
  * Scheme router over PVServices: addresses whose scheme matches a route go to
@@ -40,8 +40,8 @@ export class RoutedPVService implements PVService {
     return this.fallback;
   }
 
-  subscribe(pvName: string, listener: PVListener): () => void {
-    return this.serviceFor(pvName).subscribe(pvName, listener);
+  subscribe(pvName: string, listener: PVListener, options?: SubscribeOptions): () => void {
+    return this.serviceFor(pvName).subscribe(pvName, listener, options);
   }
 
   put(pvName: string, value: number | string | boolean): void {
@@ -59,8 +59,8 @@ export class RoutedPVService implements PVService {
     return service.submit(pvName, value, options);
   }
 
-  getSnapshot(pvName: string): PVData | undefined {
-    return this.serviceFor(pvName).getSnapshot(pvName);
+  getSnapshot(pvName: string, options?: SubscribeOptions): PVData | undefined {
+    return this.serviceFor(pvName).getSnapshot(pvName, options);
   }
 
   connect(): void {

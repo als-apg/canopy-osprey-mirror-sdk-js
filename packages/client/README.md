@@ -110,6 +110,25 @@ unsubscribe();
 pvService.disconnect();
 ```
 
+A listener gets a `PVData`: the value with its display text, severity,
+timestamp, units and limits. From Hare it also says whether this client may
+write the PV (`writable`), the channel's alarm and warning limits
+(`alarmLimits`), and the source's error for the latest sample or a refused PV
+name (`error`).
+
+A Channel Access CHAR array arrives as text. Pass `{ charArrays: 'numbers' }`
+(`SubscribeOptions`) to `subscribe` and `getSnapshot` to get its bytes (0 to
+255, with `charArray: true`) instead. Listeners of both forms can hold the
+same PV.
+
+`HarePVService` expects a server with the `charArrays` option to mark every
+CHAR array value: `"charArray": true` in its `data[pv]`, in `initial` and `diff`
+frames alike, and on no other value. Marked text (`valueKind` `string`) never
+reaches a numbers listener; it waits for the bytes. Unmarked text is a string
+channel's and is delivered at once. A mock server must do the same. The mark is
+not passed on with text: on a `PVData`, `charArray: true` means that the value
+is the bytes.
+
 `HarePVService` takes an injectable `webSocketFactory` and `fetchFn` (for
 Node consumers or tests without a global `WebSocket`/`fetch`), reconnects
 automatically with capped exponential backoff, and resubscribes every PV

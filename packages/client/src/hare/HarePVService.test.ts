@@ -86,6 +86,18 @@ function diffFrame(data: Record<string, PVValueDTO>): HareDiffFrame {
   return { type: 'diff', data, count: Object.keys(data).length, timestamp: 0 };
 }
 
+/** A service with one listener on PV1, over an open fake socket. */
+function subscribedToPV1() {
+  const { factory, instances } = createFakeWebSocketFactory();
+  const service = new HarePVService({ url: BASE_URL, webSocketFactory: factory });
+  service.connect();
+  const socket = instances[0]!;
+  const listener = vi.fn();
+  service.subscribe('PV1', listener);
+  socket.open();
+  return { service, socket, listener };
+}
+
 describe('HarePVService', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -180,6 +192,8 @@ describe('HarePVService', () => {
         lowerLimit: 0,
         upperLimit: 10,
         valueKind: 'scalar',
+        writable: null,
+        alarmLimits: { lowAlarm: null, lowWarning: null, highWarning: null, highAlarm: null },
       });
 
       expect(service.getSnapshot('PV1')).toEqual(data);
@@ -210,6 +224,124 @@ describe('HarePVService', () => {
       expect(data.displayValue).toBe('2.5 V'); // units survive from the initial frame's meta
       expect(data.timestamp).toBe(2);
       expect(service.getSnapshot('PV1')?.value).toBe(2.5);
+    });
+  });
+
+  describe('write access (writable)', () => {
+    it.each([true, false, null])('maps meta.writable %s through to PVData', (writable) => {
+      const { service, socket, listener } = subscribedToPV1();
+      socket.message(
+        initialFrame(
+          { PV1: makeValue({ pv: 'PV1', value: 1 }) },
+          { PV1: makeMeta({ pv: 'PV1', writable }) }
+        )
+      );
+      const data = listener.mock.calls.at(-1)![0];
+      expect(data).toHaveProperty('writable', writable);
+      expect(service.getSnapshot('PV1')).toHaveProperty('writable', writable);
+
+      // A diff reuses the cached meta, so write access survives it.
+      socket.message(diffFrame({ PV1: makeValue({ pv: 'PV1', value: 2 }) }));
+      expect(listener.mock.calls.at(-1)![0]).toHaveProperty('writable', writable);
+    });
+
+    it('is null when the initial frame carries no meta for the PV', () => {
+      const { listener, socket } = subscribedToPV1();
+      socket.message(initialFrame({ PV1: makeValue({ pv: 'PV1', value: 1 }) }));
+      expect(listener.mock.calls.at(-1)![0]).toHaveProperty('writable', null);
+    });
+
+    it('takes the write access of a later initial frame that re-describes the PV', () => {
+      const { service, socket, listener } = subscribedToPV1();
+      socket.message(
+        initialFrame(
+          { PV1: makeValue({ pv: 'PV1', value: 1 }) },
+          { PV1: makeMeta({ pv: 'PV1', writable: true }) }
+        )
+      );
+      expect(listener.mock.calls.at(-1)![0].writable).toBe(true);
+
+      socket.message(
+        initialFrame(
+          { PV1: makeValue({ pv: 'PV1', value: 1 }) },
+          { PV1: makeMeta({ pv: 'PV1', writable: false }) }
+        )
+      );
+      expect(listener.mock.calls.at(-1)![0].writable).toBe(false);
+      expect(service.getSnapshot('PV1')?.writable).toBe(false);
+    });
+  });
+
+  describe('alarm limits (alarmLimits)', () => {
+    it('maps the meta LOLO, LOW, HIGH and HIHI onto PVData', () => {
+      const { service, socket, listener } = subscribedToPV1();
+      socket.message(
+        initialFrame(
+          { PV1: makeValue({ pv: 'PV1', value: 1 }) },
+          {
+            PV1: makeMeta({
+              pv: 'PV1',
+              alarmLow: -10,
+              warningLow: -5,
+              warningHigh: 5,
+              alarmHigh: 10,
+              displayLow: -20,
+              displayHigh: 20,
+              controlLow: -15,
+              controlHigh: 15,
+            }),
+          }
+        )
+      );
+      const expected = { lowAlarm: -10, lowWarning: -5, highWarning: 5, highAlarm: 10 };
+      expect(listener.mock.calls.at(-1)![0].alarmLimits).toEqual(expected);
+      expect(service.getSnapshot('PV1')?.alarmLimits).toEqual(expected);
+
+      // A diff reuses the cached meta, so the limits survive it.
+      socket.message(diffFrame({ PV1: makeValue({ pv: 'PV1', value: 2 }) }));
+      expect(listener.mock.calls.at(-1)![0].alarmLimits).toEqual(expected);
+    });
+
+    it('keeps each limit the meta does not give as null', () => {
+      const { socket, listener } = subscribedToPV1();
+      socket.message(
+        initialFrame(
+          { PV1: makeValue({ pv: 'PV1', value: 1 }) },
+          { PV1: makeMeta({ pv: 'PV1', warningHigh: 0, alarmHigh: 7.5 }) }
+        )
+      );
+      expect(listener.mock.calls.at(-1)![0].alarmLimits).toEqual({
+        lowAlarm: null,
+        lowWarning: null,
+        highWarning: 0,
+        highAlarm: 7.5,
+      });
+    });
+
+    it('is null when the initial frame carries no meta for the PV', () => {
+      const { service, listener, socket } = subscribedToPV1();
+      socket.message(initialFrame({ PV1: makeValue({ pv: 'PV1', value: 1 }) }));
+      expect(listener.mock.calls.at(-1)![0]).toHaveProperty('alarmLimits', null);
+      expect(service.getSnapshot('PV1')).toHaveProperty('alarmLimits', null);
+    });
+
+    it('takes the limits of a later initial frame that re-describes the PV', () => {
+      const { socket, listener } = subscribedToPV1();
+      socket.message(
+        initialFrame(
+          { PV1: makeValue({ pv: 'PV1', value: 1 }) },
+          { PV1: makeMeta({ pv: 'PV1', alarmHigh: 10 }) }
+        )
+      );
+      expect(listener.mock.calls.at(-1)![0].alarmLimits.highAlarm).toBe(10);
+
+      socket.message(
+        initialFrame(
+          { PV1: makeValue({ pv: 'PV1', value: 1 }) },
+          { PV1: makeMeta({ pv: 'PV1', alarmHigh: 12 }) }
+        )
+      );
+      expect(listener.mock.calls.at(-1)![0].alarmLimits.highAlarm).toBe(12);
     });
   });
 
@@ -1368,6 +1500,80 @@ describe('HarePVService', () => {
         connected: true,
         displayValue: 'Off',
         enumChoices: ['Off', 'On'],
+      });
+    });
+
+    it('drops writable, on a channel disconnect and on a socket close', () => {
+      const { service, socket, instances } = waveformService();
+      const listener = vi.fn();
+      service.subscribe('PV1', listener);
+      const meta = makeMeta({ pv: 'PV1', writable: true });
+      socket.message(initialFrame({ PV1: makeValue({ pv: 'PV1', value: 3 }) }, { PV1: meta }));
+      expect(listener.mock.calls.at(-1)![0].writable).toBe(true);
+
+      // The channel reports itself disconnected while the socket stays up.
+      socket.message(diffFrame({ PV1: makeValue({ pv: 'PV1', value: null, connected: false }) }));
+      const reported = listener.mock.calls.at(-1)![0];
+      expect(reported.connected).toBe(false);
+      expect(reported).not.toHaveProperty('writable');
+
+      // The channel comes back, then the socket drops.
+      socket.message(diffFrame({ PV1: makeValue({ pv: 'PV1', value: 3 }) }));
+      expect(listener.mock.calls.at(-1)![0].writable).toBe(true);
+      socket.close();
+      const dropped = listener.mock.calls.at(-1)![0];
+      expect(dropped.connected).toBe(false);
+      expect(dropped).not.toHaveProperty('writable');
+      expect(service.getSnapshot('PV1')).not.toHaveProperty('writable');
+
+      // The next socket's initial frame brings write access back.
+      vi.advanceTimersByTime(1000);
+      instances[1]!.open();
+      instances[1]!.message(
+        initialFrame({ PV1: makeValue({ pv: 'PV1', value: 3 }) }, { PV1: meta })
+      );
+      expect(listener.mock.calls.at(-1)![0]).toMatchObject({ connected: true, writable: true });
+    });
+
+    it('drops alarmLimits, on a channel disconnect and on a socket close', () => {
+      const { service, socket, instances } = waveformService();
+      const listener = vi.fn();
+      service.subscribe('PV1', listener);
+      const meta = makeMeta({
+        pv: 'PV1',
+        alarmLow: 1,
+        warningLow: 2,
+        warningHigh: 8,
+        alarmHigh: 9,
+      });
+      const limits = { lowAlarm: 1, lowWarning: 2, highWarning: 8, highAlarm: 9 };
+      socket.message(initialFrame({ PV1: makeValue({ pv: 'PV1', value: 3 }) }, { PV1: meta }));
+      expect(listener.mock.calls.at(-1)![0].alarmLimits).toEqual(limits);
+
+      // The channel reports itself disconnected while the socket stays up.
+      socket.message(diffFrame({ PV1: makeValue({ pv: 'PV1', value: null, connected: false }) }));
+      const reported = listener.mock.calls.at(-1)![0];
+      expect(reported.connected).toBe(false);
+      expect(reported).not.toHaveProperty('alarmLimits');
+
+      // The channel comes back, then the socket drops.
+      socket.message(diffFrame({ PV1: makeValue({ pv: 'PV1', value: 3 }) }));
+      expect(listener.mock.calls.at(-1)![0].alarmLimits).toEqual(limits);
+      socket.close();
+      const dropped = listener.mock.calls.at(-1)![0];
+      expect(dropped.connected).toBe(false);
+      expect(dropped).not.toHaveProperty('alarmLimits');
+      expect(service.getSnapshot('PV1')).not.toHaveProperty('alarmLimits');
+
+      // The next socket's initial frame brings the limits back.
+      vi.advanceTimersByTime(1000);
+      instances[1]!.open();
+      instances[1]!.message(
+        initialFrame({ PV1: makeValue({ pv: 'PV1', value: 3 }) }, { PV1: meta })
+      );
+      expect(listener.mock.calls.at(-1)![0]).toMatchObject({
+        connected: true,
+        alarmLimits: limits,
       });
     });
 
