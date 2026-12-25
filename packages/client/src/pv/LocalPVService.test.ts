@@ -25,6 +25,16 @@ describe('parseLocUrl', () => {
     });
   });
 
+  it('parses a stated precision, and ignores a malformed one', () => {
+    expect(parseLocUrl('loc://p4soft?type=float&init=2.5&precision=3')).toEqual({
+      name: 'p4soft',
+      type: 'float',
+      init: '2.5',
+      precision: 3,
+    });
+    expect(parseLocUrl('loc://p?type=float&precision=-2')).toEqual({ name: 'p', type: 'float' });
+  });
+
   it('parses the short form', () => {
     expect(parseLocUrl('loc://tab')).toEqual({ name: 'tab' });
   });
@@ -370,6 +380,79 @@ describe('LocalPVService', () => {
     service.subscribe('loc://q?type=float&init=1.5', listener);
     service.put('loc://q', 2.5);
     expect(listener.mock.lastCall![0]).toMatchObject({ displayValue: '2.5', precision: 0 });
+  });
+
+  // caQtDM soft channels carry a display precision; the converter states it as `precision=<n>`.
+  it('a query-form local with precision=<n> shows and reports that precision', () => {
+    expect(declared('loc://q?type=float&init=2.5&precision=3')).toMatchObject({
+      displayValue: '2.500',
+      precision: 3,
+    });
+    expect(declared('loc://q?precision=0&type=float&init=2.25')).toMatchObject({
+      displayValue: '2',
+      precision: 0,
+    });
+    expect(declared('loc://q?type=int&init=4&precision=2')).toMatchObject({
+      displayValue: '4.00',
+      precision: 2,
+    });
+  });
+
+  // A converted screen declares a local once with its precision, then reads and writes the bare name.
+  it('a stated precision holds for the bare name, before and after a put', () => {
+    const service = new LocalPVService();
+    const declaring = vi.fn();
+    const bare = vi.fn();
+    service.subscribe('loc://p4soft?type=float&init=2.5&precision=3', declaring);
+    service.subscribe('loc://p4soft', bare);
+    expect(bare.mock.lastCall![0]).toMatchObject({
+      value: 2.5,
+      displayValue: '2.500',
+      precision: 3,
+    });
+    service.put('loc://p4soft', 7.25);
+    for (const listener of [declaring, bare]) {
+      expect(listener.mock.lastCall![0]).toMatchObject({
+        value: 7.25,
+        displayValue: '7.250',
+        precision: 3,
+      });
+    }
+  });
+
+  it('a later declaration does not change the first stated precision', () => {
+    const service = new LocalPVService();
+    const listener = vi.fn();
+    service.subscribe('loc://p?type=float&init=1&precision=2', listener);
+    service.subscribe('loc://p?type=float&init=9&precision=5', vi.fn());
+    service.put('loc://p', 1.5);
+    expect(listener.mock.lastCall![0]).toMatchObject({ displayValue: '1.50', precision: 2 });
+  });
+
+  it('clear() forgets a stated precision', () => {
+    const service = new LocalPVService();
+    const listener = vi.fn();
+    service.subscribe('loc://p?type=float&init=1&precision=2', listener);
+    service.clear();
+    service.subscribe('loc://p?type=float&init=1.5', vi.fn());
+    expect(listener.mock.lastCall![0]).toMatchObject({ displayValue: '1.5', precision: 0 });
+  });
+
+  it('a malformed precision is ignored', () => {
+    for (const bad of ['x', '-1', '1.5', '', '101']) {
+      expect(declared(`loc://q?type=float&init=2.5&precision=${bad}`)).toMatchObject({
+        displayValue: '2.5',
+        precision: 0,
+      });
+    }
+  });
+
+  it('a string written to a local with a precision keeps its text', () => {
+    const service = new LocalPVService();
+    const listener = vi.fn();
+    service.subscribe('loc://p?type=float&init=1&precision=2', listener);
+    service.put('loc://p', 'abc');
+    expect(listener.mock.lastCall![0]).toMatchObject({ displayValue: 'abc', precision: 0 });
   });
 
   // Phoebus `ValueHelper.parseType`: case-insensitive, by substring, first match wins.

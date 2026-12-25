@@ -7,9 +7,12 @@ import { serviceOutcome } from '../hare/writeOutcome.js';
 //
 // Two spellings declare a local, and a bare `loc://<name>` refers to one:
 //
-// - `loc://<name>?type=<int|float|str|array>&init=<value>` — what the converter
-//   writes for EDM `LOC\name=<t>:<value>` and PyDM locals. Query values are percent-decoded (the converter escapes `%`, `&`
-//   and `+` in `init`); a malformed escape is kept as written.
+// - `loc://<name>?type=<int|float|str|array>&init=<value>[&precision=<n>]` — what
+//   the converter writes for EDM `LOC\name=<t>:<value>`, PyDM locals and caQtDM
+//   soft channels. Query values are percent-decoded (the converter escapes `%`, `&`
+//   and `+` in `init`); a malformed escape is kept as written. The optional
+//   `precision` (an integer 0–100; anything else is ignored) is the display
+//   precision the local reports: a number shows with that many fraction digits.
 // - `loc://<name><VType>(init)` — the Phoebus form, as the converter keeps it
 //   for `.bob` locals and hand-written screens carry it. `<VType>` and
 //   `(init)` are each optional; the VType is read as Phoebus reads it, in any
@@ -43,6 +46,18 @@ interface ParsedLocUrl {
    * inside `(…)` verbatim; never `(…)` text holding an unresolved macro.
    */
   init?: string;
+  /** The query's `precision`: an integer 0–100, the fraction digits a number shows with. */
+  precision?: number;
+}
+
+/** The highest `precision=<n>` honoured — `Number.prototype.toFixed`'s own limit. */
+const MAX_PRECISION = 100;
+
+/** A `precision=<n>` value, or undefined when it is not an integer 0–100. */
+function parsePrecision(text: string): number | undefined {
+  if (!/^\d+$/.test(text)) return undefined;
+  const precision = Number(text);
+  return precision <= MAX_PRECISION ? precision : undefined;
 }
 
 /** True when `text` holds an unresolved `$(NAME)` or `${NAME}` macro. */
@@ -132,6 +147,10 @@ function parse(address: string): { parsed: ParsedLocUrl; phoebus: boolean } | nu
     const value = decodeQueryValue(pair.slice(eq + 1));
     if (key === 'type') out.type = value;
     else if (key === 'init' && out.init === undefined) out.init = value;
+    else if (key === 'precision' && out.precision === undefined) {
+      const precision = parsePrecision(value);
+      if (precision !== undefined) out.precision = precision;
+    }
   }
   return { parsed: out, phoebus: false };
 }
@@ -281,6 +300,9 @@ function showsAsNumber(
 
 /** The text and precision a value shows with on `pv`. */
 function display(pv: LocalPV, value: LocalValue): Pick<PVData, 'displayValue' | 'precision'> {
+  if (pv.precision !== undefined && typeof value === 'number') {
+    return { displayValue: value.toFixed(pv.precision), precision: pv.precision };
+  }
   if (pv.numbers === 'phoebus' && typeof value === 'number') {
     return { displayValue: value.toFixed(PHOEBUS_PRECISION), precision: PHOEBUS_PRECISION };
   }
@@ -298,6 +320,11 @@ interface LocalPV {
    * in the Phoebus form, `plain` otherwise; unset until then.
    */
   numbers?: 'phoebus' | 'plain';
+  /**
+   * The `precision=<n>` the same first declaration stated: a number shows with
+   * that many fraction digits, whatever spelling later reads or writes it.
+   */
+  precision?: number;
   listeners: Set<PVListener>;
 }
 
@@ -313,7 +340,9 @@ interface LocalPV {
  *   the Phoebus form shows with 3 fraction digits (`loc://g(1.5)` reads
  *   1.500, as in Phoebus), before and after writes; the query form shows a
  *   number as written (`1.5`). The first declaration that types or
- *   initialises a local decides.
+ *   initialises a local decides, and a `precision=<n>` it states holds for
+ *   every spelling: `loc://p?type=float&init=2.5&precision=3` reads 2.500, as
+ *   does a bare `loc://p`, before and after writes.
  * - A declaration that cannot be honoured — a VType with no local form, or a
  *   type other than the one first declared for the name — is ignored with one
  *   `console.warn` per name. Nothing throws: `PVService` has no error channel.
@@ -347,6 +376,7 @@ export class LocalPVService implements PVService {
       pv.initialized = false;
       pv.type = undefined;
       pv.numbers = undefined;
+      pv.precision = undefined;
       for (const listener of pv.listeners) listener(pv.data);
     }
     // Keep entries with live listeners so re-declarations reattach; drop idle ones.
@@ -404,6 +434,7 @@ export class LocalPVService implements PVService {
     const value = pv.initialized ? undefined : initialValue(parsed, type);
     if (pv.numbers === undefined && (type !== undefined || value !== undefined)) {
       pv.numbers = phoebus && showsAsNumber(parsed, type, value) ? 'phoebus' : 'plain';
+      pv.precision = parsed.precision;
     }
     if (value !== undefined) {
       pv.initialized = true;
@@ -420,6 +451,7 @@ export class LocalPVService implements PVService {
     return pv;
   }
 
+  /** `SubscribeOptions` have no meaning here (no value is a CHAR array) and are ignored. */
   subscribe(pvName: string, listener: PVListener): () => void {
     const pv = this.entry(pvName);
     pv.listeners.add(listener);
@@ -458,6 +490,7 @@ export class LocalPVService implements PVService {
     for (const listener of pv.listeners) listener(pv.data);
   }
 
+  /** `SubscribeOptions` are ignored, as on `subscribe()`. */
   getSnapshot(pvName: string): PVData | undefined {
     const parsed = parseLocUrl(pvName) ?? { name: pvName };
     return this.pvs.get(parsed.name)?.data;
