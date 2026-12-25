@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usePVService } from './pvServiceContext.js';
-import type { PVData, PVService } from '@slaclab/canopy-client';
+import type { PVData, PVService, SubscribeOptions } from '@slaclab/canopy-client';
 import { DISCONNECTED_PV } from '@slaclab/canopy-client';
 
 export interface PVHandle extends PVData {
@@ -12,6 +12,7 @@ export interface PVHandle extends PVData {
 interface Received {
   service: PVService;
   pvName: string;
+  charArrays: SubscribeOptions['charArrays'];
   data: PVData;
 }
 
@@ -25,18 +26,28 @@ interface Received {
  * the disconnected placeholder) until the new subscription delivers — never
  * the previous PV's value, nor what an earlier subscription to the same PV
  * delivered (A -> B -> A).
+ *
+ * `options` are passed to the service's `subscribe` and `getSnapshot` (e.g.
+ * `{ charArrays: 'numbers' }` for a CHAR array's bytes). The subscription
+ * follows `options.charArrays`, not the object: a new literal with the same
+ * value on each render keeps the subscription.
  */
-export function usePV(pvName: string | undefined): PVHandle {
+export function usePV(pvName: string | undefined, options?: SubscribeOptions): PVHandle {
   const service = usePVService();
   const [received, setReceived] = useState<Received | null>(null);
+  const charArrays = options?.charArrays;
 
   useEffect(() => {
     if (!pvName) return;
     let active = true;
-    const unsubscribe = service.subscribe(pvName, (data) => {
+    const listener = (data: PVData) => {
       // A late update from a subscription already torn down is dropped.
-      if (active) setReceived({ service, pvName, data });
-    });
+      if (active) setReceived({ service, pvName, charArrays, data });
+    };
+    // Without `charArrays`, call it with two arguments, as a service without options expects.
+    const unsubscribe = charArrays
+      ? service.subscribe(pvName, listener, { charArrays })
+      : service.subscribe(pvName, listener);
     return () => {
       active = false;
       unsubscribe();
@@ -45,14 +56,23 @@ export function usePV(pvName: string | undefined): PVHandle {
       // subscription delivers.
       setReceived(null);
     };
-  }, [pvName, service]);
+  }, [pvName, service, charArrays]);
 
   let data: PVData = DISCONNECTED_PV;
   if (pvName) {
-    data =
-      received !== null && received.service === service && received.pvName === pvName
-        ? received.data
-        : (service.getSnapshot(pvName) ?? DISCONNECTED_PV);
+    if (
+      received !== null &&
+      received.service === service &&
+      received.pvName === pvName &&
+      received.charArrays === charArrays
+    ) {
+      data = received.data;
+    } else {
+      const snapshot = charArrays
+        ? service.getSnapshot(pvName, { charArrays })
+        : service.getSnapshot(pvName);
+      data = snapshot ?? DISCONNECTED_PV;
+    }
   }
 
   const put = useCallback(

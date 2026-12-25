@@ -42,6 +42,11 @@ function Readback() {
 }
 ```
 
+`usePV` returns the service's `PVData` with the PV's `address` and a `put`
+function. Against Hare that includes `writable`, `alarmLimits` and `error`. Its
+second argument is passed on to the service: `usePV(name, { charArrays:
+'numbers' })` gives a CHAR array as its bytes instead of text.
+
 `usePV(pvName)` returns a `PVHandle`: the live `PVData` (value,
 `displayValue`, alarm `severity`, `connected`, `timestamp`, `units`,
 `precision`, limits) plus `address` and a `put(value)` writer. Passing
