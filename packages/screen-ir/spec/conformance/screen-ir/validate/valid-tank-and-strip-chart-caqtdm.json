@@ -1,0 +1,139 @@
+{
+  "description": "`pv-tank` and `strip-chart` nodes as the caQtDM converter writes them.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "caqtdm-converter"
+      },
+      "size": {
+        "width": 420,
+        "height": 440
+      }
+    },
+    "macros": [
+      {
+        "name": "P",
+        "default": "${P}"
+      }
+    ],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 420,
+        "height": 440
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 420,
+        "height": 440
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-tank",
+          "props": {
+            "pv": "DEV:TEMP",
+            "minValue": 0.0,
+            "maxValue": 100.0,
+            "limitsFromPV": false,
+            "fillColor": "#ff0000",
+            "emptyColor": "#b3b3b3",
+            "orientation": "vertical",
+            "foregroundColor": "#000000",
+            "backgroundColor": "#e0e0e0"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 40,
+            "width": 40,
+            "height": 160
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-tank",
+          "props": {
+            "pv": "DEV:LEVEL",
+            "limitsFromPV": true,
+            "orientation": "horizontal"
+          },
+          "geometry": {
+            "x": 60,
+            "y": 40,
+            "width": 160,
+            "height": 40
+          },
+          "warnings": [
+            "linear: fillMode ALL is not carried; the bar fills from the minimum",
+            "linear: colorMode COLORBAR is not carried; the alarm-limit colour bands are not drawn; drawn in the target's default colours"
+          ]
+        },
+        {
+          "id": "w-004",
+          "type": "strip-chart",
+          "props": {
+            "title": "Beam current",
+            "timeRange": 120.0,
+            "traces": [
+              {
+                "pv": "${P}:CURRENT",
+                "name": "${P}:CURRENT",
+                "axis": 0,
+                "traceType": "line",
+                "lineWidth": 1,
+                "color": "#ff0000"
+              },
+              {
+                "pv": "${P}:LIFETIME",
+                "name": "${P}:LIFETIME",
+                "axis": 1,
+                "traceType": "line",
+                "lineWidth": 1,
+                "color": "#0000ff"
+              }
+            ],
+            "yAxes": [
+              {
+                "title": "mA",
+                "autoscale": false,
+                "logScale": false,
+                "minimum": 0.0,
+                "maximum": 500.0,
+                "grid": false,
+                "visible": true
+              },
+              {
+                "title": "",
+                "autoscale": true,
+                "logScale": false,
+                "minimum": 0.0,
+                "maximum": 10.0,
+                "grid": false,
+                "visible": false
+              }
+            ],
+            "foregroundColor": "#000000",
+            "backgroundColor": "#000000"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 210,
+            "width": 400,
+            "height": 220
+          },
+          "warnings": [
+            "strip: Y limits from the channel are not carried; the axis autoscales",
+            "strip: foreground #85bee8 (the band around the canvas, behind the scales and titles) is not carried; the strip chart paints that band in the canvas colour #000000, under scale text in #000000, so the scale text and titles cannot be read"
+          ]
+        }
+      ]
+    }
+  }
+}

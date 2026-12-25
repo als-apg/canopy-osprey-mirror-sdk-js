@@ -1,0 +1,68 @@
+{
+  "description": "Two three-state `pv-checkbox` toggles: one with number `onValue` 5 and `offValue` 3, one with string values.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-checkbox",
+          "props": {
+            "pv": "DEMO:MODE",
+            "label": "Mode",
+            "onValue": 5,
+            "offValue": 3
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 20
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-checkbox",
+          "props": {
+            "pv": "DEMO:STATE",
+            "label": "State",
+            "onValue": "OPEN",
+            "offValue": "CLOSED"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 40,
+            "width": 80,
+            "height": 20
+          }
+        }
+      ]
+    }
+  }
+}

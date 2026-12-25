@@ -1,0 +1,78 @@
+{
+  "description": "An `image-view` whose frame follows a channel, one that cycles its frames every 500 ms, and one turned 45 degrees.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "image-view",
+          "props": {
+            "src": "lamp.gif",
+            "frameChannel": "DEMO:FRAME"
+          },
+          "geometry": {
+            "x": 5,
+            "y": 5,
+            "width": 40,
+            "height": 40
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "image-view",
+          "props": {
+            "src": "lamp.gif",
+            "framePeriodMs": 500
+          },
+          "geometry": {
+            "x": 50,
+            "y": 5,
+            "width": 40,
+            "height": 40
+          }
+        },
+        {
+          "id": "w-004",
+          "type": "image-view",
+          "props": {
+            "src": "arrow.png",
+            "contentRotation": 45
+          },
+          "geometry": {
+            "x": 5,
+            "y": 50,
+            "width": 40,
+            "height": 40
+          }
+        }
+      ]
+    }
+  }
+}

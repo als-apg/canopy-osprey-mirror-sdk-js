@@ -4,6 +4,7 @@
 import type { WidgetDefinitionData } from './widget-definition.js';
 
 import w_absolute_canvas from '../spec/screen-ir/widgets/absolute-canvas.json' with { type: 'json' };
+import w_analog_clock from '../spec/screen-ir/widgets/analog-clock.json' with { type: 'json' };
 import w_arc from '../spec/screen-ir/widgets/arc.json' with { type: 'json' };
 import w_ellipse from '../spec/screen-ir/widgets/ellipse.json' with { type: 'json' };
 import w_embedded_display from '../spec/screen-ir/widgets/embedded-display.json' with { type: 'json' };
@@ -12,6 +13,8 @@ import w_group from '../spec/screen-ir/widgets/group.json' with { type: 'json' }
 import w_group_box from '../spec/screen-ir/widgets/group-box.json' with { type: 'json' };
 import w_image_view from '../spec/screen-ir/widgets/image-view.json' with { type: 'json' };
 import w_line from '../spec/screen-ir/widgets/line.json' with { type: 'json' };
+import w_live_image from '../spec/screen-ir/widgets/live-image.json' with { type: 'json' };
+import w_macro_chooser from '../spec/screen-ir/widgets/macro-chooser.json' with { type: 'json' };
 import w_polygon from '../spec/screen-ir/widgets/polygon.json' with { type: 'json' };
 import w_pv_button from '../spec/screen-ir/widgets/pv-button.json' with { type: 'json' };
 import w_pv_byte_led from '../spec/screen-ir/widgets/pv-byte-led.json' with { type: 'json' };
@@ -20,10 +23,13 @@ import w_pv_enum_combobox from '../spec/screen-ir/widgets/pv-enum-combobox.json'
 import w_pv_label from '../spec/screen-ir/widgets/pv-label.json' with { type: 'json' };
 import w_pv_led from '../spec/screen-ir/widgets/pv-led.json' with { type: 'json' };
 import w_pv_meter from '../spec/screen-ir/widgets/pv-meter.json' with { type: 'json' };
+import w_pv_multi_state_led from '../spec/screen-ir/widgets/pv-multi-state-led.json' with { type: 'json' };
 import w_pv_progress_bar from '../spec/screen-ir/widgets/pv-progress-bar.json' with { type: 'json' };
 import w_pv_radio_group from '../spec/screen-ir/widgets/pv-radio-group.json' with { type: 'json' };
 import w_pv_slider from '../spec/screen-ir/widgets/pv-slider.json' with { type: 'json' };
 import w_pv_spinbox from '../spec/screen-ir/widgets/pv-spinbox.json' with { type: 'json' };
+import w_pv_table from '../spec/screen-ir/widgets/pv-table.json' with { type: 'json' };
+import w_pv_tank from '../spec/screen-ir/widgets/pv-tank.json' with { type: 'json' };
 import w_pv_text_input from '../spec/screen-ir/widgets/pv-text-input.json' with { type: 'json' };
 import w_qwidget_container from '../spec/screen-ir/widgets/qwidget-container.json' with { type: 'json' };
 import w_rectangle from '../spec/screen-ir/widgets/rectangle.json' with { type: 'json' };
@@ -31,13 +37,18 @@ import w_regular_button from '../spec/screen-ir/widgets/regular-button.json' wit
 import w_related_display_button from '../spec/screen-ir/widgets/related-display-button.json' with { type: 'json' };
 import w_scroll_area from '../spec/screen-ir/widgets/scroll-area.json' with { type: 'json' };
 import w_shell_command_button from '../spec/screen-ir/widgets/shell-command-button.json' with { type: 'json' };
+import w_strip_chart from '../spec/screen-ir/widgets/strip-chart.json' with { type: 'json' };
 import w_tabs from '../spec/screen-ir/widgets/tabs.json' with { type: 'json' };
 import w_text_label from '../spec/screen-ir/widgets/text-label.json' with { type: 'json' };
 import w_unknown_widget from '../spec/screen-ir/widgets/unknown-widget.json' with { type: 'json' };
+import w_waterfall_plot from '../spec/screen-ir/widgets/waterfall-plot.json' with { type: 'json' };
 import w_waveform_plot from '../spec/screen-ir/widgets/waveform-plot.json' with { type: 'json' };
+import w_waveform_table from '../spec/screen-ir/widgets/waveform-table.json' with { type: 'json' };
+import w_xy_plot from '../spec/screen-ir/widgets/xy-plot.json' with { type: 'json' };
 
 export const IR_WIDGET_TYPES = [
   'absolute-canvas',
+  'analog-clock',
   'arc',
   'ellipse',
   'embedded-display',
@@ -46,6 +57,8 @@ export const IR_WIDGET_TYPES = [
   'group-box',
   'image-view',
   'line',
+  'live-image',
+  'macro-chooser',
   'polygon',
   'pv-button',
   'pv-byte-led',
@@ -54,10 +67,13 @@ export const IR_WIDGET_TYPES = [
   'pv-label',
   'pv-led',
   'pv-meter',
+  'pv-multi-state-led',
   'pv-progress-bar',
   'pv-radio-group',
   'pv-slider',
   'pv-spinbox',
+  'pv-table',
+  'pv-tank',
   'pv-text-input',
   'qwidget-container',
   'rectangle',
@@ -65,10 +81,14 @@ export const IR_WIDGET_TYPES = [
   'related-display-button',
   'scroll-area',
   'shell-command-button',
+  'strip-chart',
   'tabs',
   'text-label',
   'unknown-widget',
+  'waterfall-plot',
   'waveform-plot',
+  'waveform-table',
+  'xy-plot',
 ] as const;
 
 type WidgetType = (typeof IR_WIDGET_TYPES)[number];
@@ -77,6 +97,7 @@ type WidgetType = (typeof IR_WIDGET_TYPES)[number];
 // doesn't spell out every file's contents.
 export const WIDGET_DEFINITION_DATA: Readonly<Record<WidgetType, WidgetDefinitionData>> = {
   'absolute-canvas': w_absolute_canvas,
+  'analog-clock': w_analog_clock,
   arc: w_arc,
   ellipse: w_ellipse,
   'embedded-display': w_embedded_display,
@@ -85,6 +106,8 @@ export const WIDGET_DEFINITION_DATA: Readonly<Record<WidgetType, WidgetDefinitio
   'group-box': w_group_box,
   'image-view': w_image_view,
   line: w_line,
+  'live-image': w_live_image,
+  'macro-chooser': w_macro_chooser,
   polygon: w_polygon,
   'pv-button': w_pv_button,
   'pv-byte-led': w_pv_byte_led,
@@ -93,10 +116,13 @@ export const WIDGET_DEFINITION_DATA: Readonly<Record<WidgetType, WidgetDefinitio
   'pv-label': w_pv_label,
   'pv-led': w_pv_led,
   'pv-meter': w_pv_meter,
+  'pv-multi-state-led': w_pv_multi_state_led,
   'pv-progress-bar': w_pv_progress_bar,
   'pv-radio-group': w_pv_radio_group,
   'pv-slider': w_pv_slider,
   'pv-spinbox': w_pv_spinbox,
+  'pv-table': w_pv_table,
+  'pv-tank': w_pv_tank,
   'pv-text-input': w_pv_text_input,
   'qwidget-container': w_qwidget_container,
   rectangle: w_rectangle,
@@ -104,8 +130,12 @@ export const WIDGET_DEFINITION_DATA: Readonly<Record<WidgetType, WidgetDefinitio
   'related-display-button': w_related_display_button,
   'scroll-area': w_scroll_area,
   'shell-command-button': w_shell_command_button,
+  'strip-chart': w_strip_chart,
   tabs: w_tabs,
   'text-label': w_text_label,
   'unknown-widget': w_unknown_widget,
+  'waterfall-plot': w_waterfall_plot,
   'waveform-plot': w_waveform_plot,
+  'waveform-table': w_waveform_table,
+  'xy-plot': w_xy_plot,
 };

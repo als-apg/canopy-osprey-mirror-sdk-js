@@ -1,0 +1,70 @@
+{
+  "description": "A `waterfall-plot` carries every prop it accepts.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "waterfall-plot",
+          "props": {
+            "pv": "DEMO:WF:DATA",
+            "countChannel": "DEMO:WF:COUNT",
+            "count": 64,
+            "rows": 100,
+            "updateMode": "period",
+            "periodMs": 100,
+            "colorMap": "custom",
+            "customColors": [
+              "black",
+              "red",
+              "yellow"
+            ],
+            "discreteCustomColors": false,
+            "intensityMin": 0,
+            "intensityMax": 1000,
+            "intensityFromPV": "min",
+            "title": "Waterfall",
+            "xTitle": "Element",
+            "yTitle": "Update",
+            "showGrid": true,
+            "showXAxis": true,
+            "showYAxis": false
+          },
+          "geometry": {
+            "x": 5,
+            "y": 10,
+            "width": 90,
+            "height": 80
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "description": "A `pv-multi-state-led` takes `gradientStyle`, `radial` or `linear`, for how `gradient` shades it.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-multi-state-led",
+          "props": {
+            "pv": "DEMO:STATE",
+            "states": [
+              {
+                "value": 0,
+                "label": "Off",
+                "color": "#3c3c3c"
+              },
+              {
+                "value": 1,
+                "label": "On",
+                "color": "#00e000"
+              }
+            ],
+            "gradient": true,
+            "gradientStyle": "linear"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 30,
+            "height": 30
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-multi-state-led",
+          "props": {
+            "pv": "DEMO:STATE",
+            "states": [
+              {
+                "value": 0,
+                "label": "Off",
+                "color": "#3c3c3c"
+              },
+              {
+                "value": 1,
+                "label": "On",
+                "color": "#00e000"
+              }
+            ],
+            "gradient": true,
+            "gradientStyle": "radial"
+          },
+          "geometry": {
+            "x": 50,
+            "y": 10,
+            "width": 30,
+            "height": 30
+          }
+        }
+      ]
+    }
+  }
+}

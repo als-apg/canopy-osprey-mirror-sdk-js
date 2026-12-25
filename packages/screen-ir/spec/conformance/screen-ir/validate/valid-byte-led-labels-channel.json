@@ -1,0 +1,56 @@
+{
+  "description": "A `pv-byte-led` whose bits are named by the state labels of `labelsChannel`, by absolute bit: with `shift` 2, its first LED, bit 2, takes label 2.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-byte-led",
+          "props": {
+            "pv": "DEMO:STATUS",
+            "labelsChannel": "DEMO:STATUS_NAMES",
+            "shift": 2,
+            "numBits": 4,
+            "orientation": "vertical",
+            "square": true,
+            "onColor": "#0000ff",
+            "offColor": "#808080"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 60,
+            "height": 80
+          }
+        }
+      ]
+    }
+  }
+}

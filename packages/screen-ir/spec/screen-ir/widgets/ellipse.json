@@ -1,6 +1,6 @@
 {
   "id": "ellipse",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Static ellipse/circle outline with optional fill.",
   "supportsPv": false,
   "supportsRules": true,
@@ -10,12 +10,47 @@
     "type": "object",
     "properties": {
       "lineColor": {
-        "type": "string",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "$role",
+              "fallback"
+            ],
+            "properties": {
+              "$role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "fallback": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              },
+              "fallbackDark": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              }
+            }
+          }
+        ],
         "default": "#6f6f6f"
       },
       "lineWidth": {
-        "type": "number",
-        "minimum": 0,
+        "anyOf": [
+          {
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ],
         "default": 1
       },
       "lineStyle": {
@@ -32,14 +67,62 @@
         "default": false
       },
       "fillColor": {
-        "type": "string"
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "$role",
+              "fallback"
+            ],
+            "properties": {
+              "$role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "fallback": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              },
+              "fallbackDark": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              }
+            }
+          }
+        ]
       },
       "opacity": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 100,
-        "default": 0,
-        "description": "Transparency percent; 100 = fully transparent (carries EDM's 'invisible' flag)."
+        "description": "Transparency percent; 100 = fully transparent (carries EDM's 'invisible' flag). A value outside 0 to 100 is clamped.",
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ],
+        "default": 0
+      },
+      "contentRotation": {
+        "description": "Degrees clockwise. The outline turns inside the unchanged box, scaled down to fit it and centred in it. See the README.",
+        "anyOf": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 360
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ],
+        "default": 0
       }
     }
   }

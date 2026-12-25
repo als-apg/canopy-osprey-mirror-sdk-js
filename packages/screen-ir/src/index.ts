@@ -12,11 +12,12 @@ export type {
   ScreenSize,
   ScreenSource,
   ScreenMetadata,
+  ScreenColorMode,
   ScreenJSON,
 } from './screen.js';
 
 export { MACRO_NAME_PATTERN } from './macros.js';
-export type { MacroDeclaration, MacroValues } from './macros.js';
+export type { MacroDeclaration, MacroDerivation, MacroHostValue, MacroValues } from './macros.js';
 
 export type { FormulaDeclaration, FormulaKind } from './formula.js';
 

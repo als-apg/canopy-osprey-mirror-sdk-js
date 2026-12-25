@@ -1,0 +1,67 @@
+{
+  "description": "`rangeFromChannel`, `minChannel` and `maxChannel` on `xy-plot` axes.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "xy-plot",
+          "props": {
+            "curves": [
+              {
+                "x_channel": "DEMO:X",
+                "y_channel": "DEMO:Y"
+              }
+            ],
+            "xAxis": {
+              "rangeFromChannel": true,
+              "autoRange": false,
+              "minRange": 0,
+              "maxRange": 1
+            },
+            "yAxes": [
+              {
+                "name": "y0",
+                "minChannel": "DEMO:LO",
+                "maxChannel": "DEMO:HI"
+              }
+            ]
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 24
+          }
+        }
+      ]
+    }
+  }
+}

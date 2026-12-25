@@ -1,0 +1,53 @@
+{
+  "description": "`minSource` and `maxSource` on a `pv-slider`: the lower end from the channel's display limit, the upper end from the stated `max`.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-slider",
+          "props": {
+            "pv": "DEMO:GAIN",
+            "min": 0,
+            "max": 10,
+            "minSource": "channel",
+            "maxSource": "stated"
+          },
+          "geometry": {
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 20
+          }
+        }
+      ]
+    }
+  }
+}

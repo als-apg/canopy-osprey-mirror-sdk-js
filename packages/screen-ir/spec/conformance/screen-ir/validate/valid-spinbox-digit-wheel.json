@@ -1,0 +1,71 @@
+{
+  "description": "Two `pv-spinbox` digit wheels: a `per-digit` one with fixed `integerDigits` and `decimalDigits` that writes on `apply`, in bold italic, and a `selected-digit` one sized from the channel with `maxChannelPrecision` 6 that writes on each `step`.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-spinbox",
+          "props": {
+            "pv": "DEMO:SET",
+            "digitStepping": "per-digit",
+            "integerDigits": 3,
+            "decimalDigits": 2,
+            "writeOn": "apply",
+            "fontWeight": "bold",
+            "fontStyle": "italic"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 30
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-spinbox",
+          "props": {
+            "pv": "DEMO:STEP",
+            "digitStepping": "selected-digit",
+            "maxChannelPrecision": 6,
+            "writeOn": "step"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 50,
+            "width": 80,
+            "height": 30
+          }
+        }
+      ]
+    }
+  }
+}

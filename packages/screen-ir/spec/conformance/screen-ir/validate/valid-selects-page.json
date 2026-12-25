@@ -1,0 +1,126 @@
+{
+  "description": "`selectsPage` on a `pv-radio-group` (state index plus `offset`), a `pv-enum-combobox` (grid column), a `pv-button` (a stated `page`) and a `pv-button` with no channel, each targeting a `tabs` node.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "tabs",
+          "props": {
+            "tabs": [
+              "R0C0",
+              "R0C1",
+              "R1C0",
+              "R1C1"
+            ],
+            "pageGrid": {
+              "columns": 2
+            }
+          },
+          "geometry": {
+            "x": 0,
+            "y": 30,
+            "width": 100,
+            "height": 70
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-radio-group",
+          "props": {
+            "pv": "DEMO:MODE",
+            "selectsPage": {
+              "target": "w-002",
+              "offset": 1
+            }
+          },
+          "geometry": {
+            "x": 0,
+            "y": 0,
+            "width": 30,
+            "height": 30
+          }
+        },
+        {
+          "id": "w-004",
+          "type": "pv-enum-combobox",
+          "props": {
+            "pv": "DEMO:SIDE",
+            "selectsPage": {
+              "target": "w-002",
+              "axis": "column"
+            }
+          },
+          "geometry": {
+            "x": 35,
+            "y": 0,
+            "width": 30,
+            "height": 20
+          }
+        },
+        {
+          "id": "w-005",
+          "type": "pv-button",
+          "props": {
+            "pv": "DEMO:GO",
+            "label": "Details",
+            "selectsPage": {
+              "target": "w-002",
+              "page": 3
+            }
+          },
+          "geometry": {
+            "x": 70,
+            "y": 0,
+            "width": 30,
+            "height": 20
+          }
+        },
+        {
+          "id": "w-006",
+          "type": "pv-button",
+          "props": {
+            "label": "Overview",
+            "selectsPage": {
+              "target": "w-002",
+              "page": 0
+            }
+          },
+          "geometry": {
+            "x": 70,
+            "y": 22,
+            "width": 30,
+            "height": 8
+          }
+        }
+      ]
+    }
+  }
+}

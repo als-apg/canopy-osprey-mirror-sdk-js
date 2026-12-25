@@ -1,6 +1,6 @@
 {
   "id": "pv-byte-led",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "description": "Multi-bit status indicator: a row of LEDs driven by individual bits of an integer PV.",
   "supportsPv": true,
   "supportsRules": true,
@@ -8,24 +8,36 @@
   "propSchema": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
-    "required": [
-      "pv",
-      "numBits"
-    ],
     "properties": {
       "pv": {
         "type": "string",
         "format": "pv-channel"
       },
       "numBits": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 64,
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ],
         "default": 8
       },
       "shift": {
-        "type": "integer",
-        "minimum": 0,
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ],
         "default": 0
       },
       "orientation": {
@@ -37,11 +49,65 @@
         "default": "horizontal"
       },
       "onColor": {
-        "type": "string",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "$role",
+              "fallback"
+            ],
+            "properties": {
+              "$role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "fallback": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              },
+              "fallbackDark": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              }
+            }
+          }
+        ],
         "default": "#3ddc84"
       },
       "offColor": {
-        "type": "string",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "$role",
+              "fallback"
+            ],
+            "properties": {
+              "$role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "fallback": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              },
+              "fallbackDark": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              }
+            }
+          }
+        ],
         "default": "#444444"
       },
       "bigEndian": {
@@ -54,6 +120,16 @@
         "default": false,
         "description": "Square LEDs that fill their cell, instead of round ones."
       },
+      "cellStyle": {
+        "type": "string",
+        "enum": [
+          "glow",
+          "outlined",
+          "sunken"
+        ],
+        "default": "glow",
+        "description": "How each bit's cell is drawn. See the README."
+      },
       "labels": {
         "type": "array",
         "items": {
@@ -61,12 +137,61 @@
         },
         "description": "One label per bit: the first for the bit at `shift`, the next for the bit above it. A bit past the end of the list has none."
       },
+      "labelsChannel": {
+        "type": "string",
+        "format": "pv-channel",
+        "description": "An enum channel whose state labels name the bits by absolute bit: the i-th LED, the bit at shift + i, takes state label shift + i. labels win where both are set. See the README."
+      },
+      "labelAlignment": {
+        "type": "string",
+        "enum": [
+          "left",
+          "center",
+          "right"
+        ],
+        "description": "Where a label sits along its cell. See the README."
+      },
       "foregroundColor": {
-        "type": "string"
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "$role",
+              "fallback"
+            ],
+            "properties": {
+              "$role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "fallback": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              },
+              "fallbackDark": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              }
+            }
+          }
+        ]
       },
       "fontSize": {
-        "type": "number",
-        "title": "Font Size (px)"
+        "title": "Font Size (px)",
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ]
       },
       "fontWeight": {
         "type": "string",

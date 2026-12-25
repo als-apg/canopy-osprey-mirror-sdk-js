@@ -1,0 +1,92 @@
+{
+  "description": "`stretchMode` on an `image-view`, as the Phoebus front end writes it and with each other mode.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "image-view",
+          "props": {
+            "src": "a.png",
+            "stretchMode": "stretch"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 24
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "image-view",
+          "props": {
+            "src": "a.png",
+            "stretchMode": "none"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 40,
+            "width": 80,
+            "height": 24
+          }
+        },
+        {
+          "id": "w-004",
+          "type": "image-view",
+          "props": {
+            "src": "a.png",
+            "stretchMode": "fit"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 70,
+            "width": 80,
+            "height": 24
+          }
+        },
+        {
+          "id": "w-005",
+          "type": "image-view",
+          "props": {
+            "src": "a.png",
+            "stretchMode": "fill"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 100,
+            "width": 80,
+            "height": 24
+          }
+        }
+      ]
+    }
+  }
+}

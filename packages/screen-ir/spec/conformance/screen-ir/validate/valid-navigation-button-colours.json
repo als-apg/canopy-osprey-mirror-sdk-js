@@ -1,0 +1,90 @@
+{
+  "description": "`foregroundColor` and `backgroundColor` on a `related-display-button` and a `shell-command-button`, as the caQtDM front end writes them, and as roles.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.1",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "related-display-button",
+          "props": {
+            "file": "motor.screen.json",
+            "label": "Motor",
+            "foregroundColor": "#000000",
+            "backgroundColor": "#a0a0a4"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 120,
+            "height": 24
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "shell-command-button",
+          "props": {
+            "command": "xterm",
+            "label": "Shell",
+            "foregroundColor": "#000000",
+            "backgroundColor": "#a0a0a0"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 40,
+            "width": 120,
+            "height": 24
+          }
+        },
+        {
+          "id": "w-004",
+          "type": "shell-command-button",
+          "props": {
+            "command": "xterm",
+            "foregroundColor": {
+              "$role": "text.primary",
+              "fallback": "#000000"
+            },
+            "backgroundColor": {
+              "$role": "control.face",
+              "fallback": "#a0a0a4ff",
+              "fallbackDark": "#3c3c3c"
+            }
+          },
+          "geometry": {
+            "x": 10,
+            "y": 70,
+            "width": 120,
+            "height": 24
+          }
+        }
+      ]
+    }
+  }
+}

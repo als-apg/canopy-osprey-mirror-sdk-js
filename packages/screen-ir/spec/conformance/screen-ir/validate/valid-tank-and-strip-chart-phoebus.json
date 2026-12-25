@@ -1,0 +1,169 @@
+{
+  "description": "`pv-tank` and `strip-chart` nodes as the Phoebus converter writes them.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "bob-converter"
+      },
+      "size": {
+        "width": 420,
+        "height": 830
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 420,
+        "height": 830
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 420,
+        "height": 830
+      },
+      "children": [
+        {
+          "type": "pv-tank",
+          "props": {
+            "pv": "Dev:Level",
+            "minValue": 0,
+            "maxValue": 5,
+            "limitsFromPV": false,
+            "logScale": true,
+            "fillColor": "#008000",
+            "emptyColor": "#c0c0c0",
+            "scaleVisible": false,
+            "oppositeScaleVisible": true,
+            "orientation": "horizontal",
+            "foregroundColor": "#000000",
+            "backgroundColor": "#f0f0f0",
+            "fontSize": 14,
+            "alarmBorder": true
+          },
+          "geometry": {
+            "x": 0,
+            "y": 0,
+            "width": 150,
+            "height": 200
+          },
+          "id": "w-002"
+        },
+        {
+          "type": "pv-tank",
+          "props": {
+            "pv": "Dev:Level",
+            "fillColor": "#0000ff",
+            "emptyColor": "#c0c0c0",
+            "orientation": "vertical",
+            "foregroundColor": "#000000",
+            "backgroundColor": "#f0f0f0",
+            "fontSize": 14,
+            "alarmBorder": true
+          },
+          "geometry": {
+            "x": 160,
+            "y": 0,
+            "width": 150,
+            "height": 200
+          },
+          "id": "w-003"
+        },
+        {
+          "type": "strip-chart",
+          "props": {
+            "title": "Beam",
+            "timeRange": 600.0,
+            "traces": [
+              {
+                "pv": "Dev:Cur",
+                "name": "Dev:Cur",
+                "axis": 0,
+                "traceType": "line",
+                "lineWidth": 3,
+                "color": "#ff0000"
+              },
+              {
+                "pv": "Dev:Volt",
+                "name": "Dev:Volt",
+                "axis": 1,
+                "traceType": "step",
+                "lineWidth": 2,
+                "visible": false
+              }
+            ],
+            "yAxes": [
+              {
+                "title": "mA",
+                "autoscale": true,
+                "logScale": false,
+                "minimum": 0,
+                "maximum": 500,
+                "grid": false,
+                "visible": true
+              },
+              {
+                "title": "V",
+                "autoscale": false,
+                "logScale": true,
+                "minimum": 0,
+                "maximum": 100,
+                "grid": false,
+                "visible": false
+              }
+            ],
+            "showLegend": true,
+            "foregroundColor": "#000000",
+            "backgroundColor": "#ffffff"
+          },
+          "geometry": {
+            "x": 0,
+            "y": 210,
+            "width": 400,
+            "height": 300
+          },
+          "warnings": [
+            "C: strip chart shows values from when the screen opens; Phoebus also loads archived history"
+          ],
+          "id": "w-004"
+        },
+        {
+          "type": "strip-chart",
+          "props": {
+            "timeRange": 60.0,
+            "yAxes": [
+              {
+                "title": "",
+                "autoscale": false,
+                "logScale": false,
+                "minimum": 0,
+                "maximum": 100,
+                "grid": false,
+                "visible": true
+              }
+            ],
+            "foregroundColor": "#000000",
+            "backgroundColor": "#ffffff"
+          },
+          "geometry": {
+            "x": 0,
+            "y": 520,
+            "width": 400,
+            "height": 300
+          },
+          "warnings": [
+            "C: strip chart shows values from when the screen opens; Phoebus also loads archived history"
+          ],
+          "id": "w-005"
+        }
+      ]
+    }
+  }
+}

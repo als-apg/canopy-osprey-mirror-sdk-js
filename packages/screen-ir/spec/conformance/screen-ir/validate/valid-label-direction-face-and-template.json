@@ -1,0 +1,98 @@
+{
+  "description": "`text-label` 1.2.0 and `pv-label` 1.3.0 take `textDirection`; `pv-label` 1.3.0 takes `verticalAlign`, `fontFace`, `formatTemplate` and `exponentForm`; `pv-text-input` 1.4.0 takes `fontFace`.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "text-label",
+          "props": {
+            "text": "Up",
+            "textDirection": "up"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 20
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-label",
+          "props": {
+            "pv": "DEMO:A",
+            "textDirection": "down",
+            "verticalAlign": "top",
+            "fontFace": "fixed-width",
+            "formatTemplate": "%.3f mA",
+            "exponentForm": "printf"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 40,
+            "width": 80,
+            "height": 20
+          }
+        },
+        {
+          "id": "w-004",
+          "type": "pv-label",
+          "props": {
+            "pv": "DEMO:B",
+            "format": "exponential",
+            "exponentForm": "short",
+            "formatTemplate": "0x%04llx"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 70,
+            "width": 80,
+            "height": 20
+          }
+        },
+        {
+          "id": "w-005",
+          "type": "pv-text-input",
+          "props": {
+            "pv": "DEMO:C",
+            "fontFace": "fixed-width"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 100,
+            "width": 80,
+            "height": 20
+          }
+        }
+      ]
+    }
+  }
+}
