@@ -601,7 +601,9 @@ All are exported from the package root.
 - **`useFontsReady(family, doc?)`.** Turns true once a font family has finished
   loading in a document, which is when a canvas chart should redraw. `doc`
   defaults to the global document; without one (server rendering) it stays
-  false.
+  false. A load the browser drops (Firefox does when it rebuilds a document's
+  font faces) is asked for again each time the document's font set finishes
+  loading, until one settles.
 - **`modeFromThemeId(id)`.** Maps a theme id to a colour mode: `light` and
   every `*-light` id are light, everything else is dark.
 - **`HOST_THEME_ID`.** The regular expression a theme id must match

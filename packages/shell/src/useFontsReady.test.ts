@@ -19,6 +19,86 @@ async function flush(): Promise<void> {
   });
 }
 
+// A document whose font set is an event target, as a browser's is. Firefox drops
+// a `fonts.load()` that is in flight when it rebuilds the document's font faces:
+// that promise never settles, and the set goes on to finish its round of loading
+// (`loadingdone`). A load that never settles is what `pending` returns here.
+function docWithFontSet(load: Load): { doc: Document; set: EventTarget } {
+  const doc = document.implementation.createHTMLDocument('font set');
+  const set = Object.assign(new EventTarget(), { load });
+  Object.defineProperty(doc, 'fonts', { value: set, configurable: true });
+  return { doc, set };
+}
+
+const pending = (): Promise<never> => new Promise<never>(() => undefined);
+
+describe('useFontsReady after a dropped load', () => {
+  it('asks again when the set finishes loading, and turns true once that load settles', async () => {
+    const load = vi.fn<Load>(pending);
+    const { doc, set } = docWithFontSet(load);
+    const { result } = renderHook(() => useFontsReady('IBM Plex Sans', doc));
+    await flush();
+    expect(result.current).toBe(false);
+    expect(load).toHaveBeenCalledTimes(1);
+
+    load.mockImplementation(() => Promise.resolve([]));
+    set.dispatchEvent(new Event('loadingdone'));
+    await flush();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenLastCalledWith('1em IBM Plex Sans');
+    expect(result.current).toBe(true);
+  });
+
+  it('asks again when the set reports a loading error', async () => {
+    const load = vi.fn<Load>(pending);
+    const { doc, set } = docWithFontSet(load);
+    const { result } = renderHook(() => useFontsReady('IBM Plex Sans', doc));
+    await flush();
+
+    load.mockImplementation(() => Promise.reject(new Error('network')));
+    set.dispatchEvent(new Event('loadingerror'));
+    await flush();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(result.current).toBe(true);
+  });
+
+  it('keeps asking until a load settles, and a later mount does not wait on a dropped one', async () => {
+    const load = vi.fn<Load>(pending);
+    const { doc, set } = docWithFontSet(load);
+    const first = renderHook(() => useFontsReady('IBM Plex Sans', doc));
+    await flush();
+
+    set.dispatchEvent(new Event('loadingdone'));
+    await flush();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(first.result.current).toBe(false);
+
+    load.mockImplementation(() => Promise.resolve([]));
+    set.dispatchEvent(new Event('loadingdone'));
+    await flush();
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(first.result.current).toBe(true);
+
+    const late = renderHook(() => useFontsReady('IBM Plex Sans', doc));
+    await flush();
+    expect(late.result.current).toBe(true);
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks nothing more once the family has settled', async () => {
+    const load = vi.fn<Load>(() => Promise.resolve([]));
+    const { doc, set } = docWithFontSet(load);
+    const { result } = renderHook(() => useFontsReady('IBM Plex Sans', doc));
+    await flush();
+    expect(result.current).toBe(true);
+
+    set.dispatchEvent(new Event('loadingdone'));
+    set.dispatchEvent(new Event('loadingerror'));
+    await flush();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useFontsReady', () => {
   it('is false while the family is undefined and requests nothing', async () => {
     const load = vi.fn<Load>(() => Promise.resolve([]));
