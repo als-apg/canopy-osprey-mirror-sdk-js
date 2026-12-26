@@ -1169,6 +1169,71 @@ describe('runner.mjs', () => {
       ]);
     });
 
+    it('reads a row only once no font face is loading, even after fonts.ready resolved', async () => {
+      // Firefox can resolve `document.fonts.ready` while a face is still loading (a load it
+      // dropped and that was asked for again). A chart that names its family once the face
+      // has loaded redraws its text after that: here the text changes family as the set's
+      // status turns `loaded`.
+      const page = mount(
+        '',
+        '<div class="cds--white"><b class="probed" style="font-family: serif"></b></div>'
+      );
+      const fonts = { status: 'loading', ready: Promise.resolve() };
+      Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+      try {
+        setTimeout(() => {
+          (document.querySelector('.probed') as HTMLElement).style.fontFamily =
+            '"Probe Sans", sans-serif';
+          fonts.status = 'loaded';
+        }, 50);
+        const result = await runner.checkRow(
+          page,
+          row({ 'font-family': { literal: '"Probe Sans", sans-serif' } }),
+          { throwOnFailure: false }
+        );
+        expect(result.failures).toEqual([]);
+      } finally {
+        Reflect.deleteProperty(document, 'fonts');
+      }
+    });
+
+    it('reads chart text only once it names its chart family, after a load dropped with no font event', async () => {
+      // Firefox can drop a font load while it rebuilds the font faces and fire no event after
+      // it: the set reads `loaded`, no face is loading, and the chart's family has not loaded.
+      // The chart names its family to its text only once that family loads; here, once the
+      // runner asks for it.
+      const page = mount(
+        '',
+        '<div class="cds--white"><svg style="font-family: \'Probe Sans\', sans-serif">' +
+          '<text class="probed" style="font-family: sans-serif">1</text></svg></div>'
+      );
+      const asked: string[] = [];
+      const fonts = {
+        status: 'loaded',
+        ready: Promise.resolve(),
+        load: (font: string) => {
+          asked.push(font);
+          setTimeout(() => {
+            (document.querySelector('.probed') as SVGElement).style.fontFamily =
+              '"Probe Sans", sans-serif';
+          }, 50);
+          return Promise.resolve([]);
+        },
+      };
+      Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+      try {
+        const result = await runner.checkRow(
+          page,
+          row({ 'font-family': { literal: '"Probe Sans", sans-serif' } }),
+          { throwOnFailure: false }
+        );
+        expect(result.failures).toEqual([]);
+        expect(asked.some((font) => /^1em "?Probe Sans"?$/.test(font))).toBe(true);
+      } finally {
+        Reflect.deleteProperty(document, 'fonts');
+      }
+    });
+
     describe('an inside target', () => {
       /** Stubs the boxes jsdom does not lay out: the element's and each of its ancestors'. */
       function boxes(map: Record<string, [left: number, right: number]>) {

@@ -12,6 +12,10 @@ export type FormulaKind = 'scalar' | 'timeseries' | 'waveform';
  *
  * `bindings` maps the placeholder names used in `expression` (e.g. `A`, `B`) to
  * the PV channels that feed them. Shape-compatible with the Formula Engine's `FormulaSpec`.
+ *
+ * The token `{prev}` in `expression` is the formula's own last answer (`initialValue`
+ * until the first one, else 0), so no binding is named `prev`. A formula with `{prev}`
+ * or `periodMs` is evaluated by the viewer in the page; the spec README says when.
  */
 export interface FormulaDeclaration {
   readonly name: string;
@@ -19,6 +23,17 @@ export interface FormulaDeclaration {
   readonly kind?: FormulaKind;
   readonly expression: string;
   readonly bindings?: Readonly<Record<string, string>>;
+  /**
+   * The formula channel's value from the first frame until its first answer of any kind: a
+   * result, a refusal, or an input without a value. It is never an answer for write safety
+   * and never a fallback, and it never comes back once it has gone.
+   */
+  readonly initialValue?: number | string;
+  /**
+   * Evaluates the formula again every `periodMs` milliseconds (an integer, at least 100)
+   * from the screen's start, besides on each binding update.
+   */
+  readonly periodMs?: number;
 }
 
 /** Marks a value as a formula reference rather than a PV. */

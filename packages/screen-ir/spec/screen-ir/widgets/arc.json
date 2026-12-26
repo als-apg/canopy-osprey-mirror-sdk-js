@@ -1,6 +1,6 @@
 {
   "id": "arc",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Elliptical arc. 0 degrees = east (3 o'clock); positive angles sweep counterclockwise.",
   "supportsPv": false,
   "supportsRules": true,
@@ -10,37 +10,121 @@
     "type": "object",
     "properties": {
       "lineColor": {
-        "type": "string",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "$role",
+              "fallback"
+            ],
+            "properties": {
+              "$role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "fallback": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              },
+              "fallbackDark": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              }
+            }
+          }
+        ],
         "default": "#6f6f6f"
       },
       "lineWidth": {
-        "type": "number",
-        "minimum": 0,
+        "anyOf": [
+          {
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ],
         "default": 2
       },
       "startAngle": {
-        "type": "number",
-        "default": 0,
-        "description": "Degrees; 0 = east, counterclockwise positive."
+        "description": "Degrees; 0 = east, counterclockwise positive.",
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ],
+        "default": 0
       },
       "spanAngle": {
-        "type": "number",
-        "default": 90,
-        "description": "Degrees swept counterclockwise from startAngle."
+        "description": "Degrees swept counterclockwise from startAngle.",
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ],
+        "default": 90
       },
       "fill": {
         "type": "boolean",
         "default": false
       },
       "fillColor": {
-        "type": "string"
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "$role",
+              "fallback"
+            ],
+            "properties": {
+              "$role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "fallback": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              },
+              "fallbackDark": {
+                "type": "string",
+                "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              }
+            }
+          }
+        ]
       },
       "opacity": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 100,
-        "default": 0,
-        "description": "Transparency percent; 100 = fully transparent (carries EDM's 'invisible' flag)."
+        "description": "Transparency percent; 100 = fully transparent (carries EDM's 'invisible' flag). A value outside 0 to 100 is clamped.",
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string",
+            "pattern": "\\$[({]"
+          }
+        ],
+        "default": 0
       }
     }
   }

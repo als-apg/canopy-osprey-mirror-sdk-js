@@ -1,0 +1,50 @@
+{
+  "description": "`offeredStatesChannel` on a `pv-enum-combobox`: bit i of the channel's value offers state i.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-enum-combobox",
+          "props": {
+            "pv": "DEMO:SOURCE",
+            "offeredStatesChannel": "DEMO:SOURCE_MASK"
+          },
+          "geometry": {
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 20
+          }
+        }
+      ]
+    }
+  }
+}

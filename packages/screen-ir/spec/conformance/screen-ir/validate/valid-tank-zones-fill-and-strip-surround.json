@@ -1,0 +1,130 @@
+{
+  "description": "A `pv-tank` with zones, fill direction and mode, and a scale format, and a `strip-chart` whose `surroundColor` fills the band around its black plot area.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 420,
+        "height": 430
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 420,
+        "height": 430
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 420,
+        "height": 430
+      },
+      "children": [
+        {
+          "type": "pv-tank",
+          "props": {
+            "pv": "DEMO:LEVEL",
+            "minValue": -10,
+            "maxValue": 10,
+            "limitsFromPV": false,
+            "orientation": "vertical",
+            "fillReversed": true,
+            "fillMode": "reference",
+            "reference": 2.5,
+            "zones": "bands",
+            "zoneLimitsFrom": "stated",
+            "zoneLimits": {
+              "lowAlarm": -8,
+              "lowWarning": -5,
+              "highWarning": 5,
+              "highAlarm": 8
+            },
+            "normalZoneColor": "#00ff00",
+            "warningZoneColor": "#f3ba07",
+            "alarmZoneColor": "#ff0000",
+            "alarmSensitive": false,
+            "format": "engineering",
+            "precision": 2,
+            "precisionFromPV": false,
+            "exponentForm": "printf",
+            "formatTemplate": "%.2f mm"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 60,
+            "height": 200
+          },
+          "id": "w-002"
+        },
+        {
+          "type": "pv-tank",
+          "props": {
+            "pv": "DEMO:TEMP",
+            "orientation": "horizontal",
+            "fillMode": "marker",
+            "zones": "value",
+            "zoneLimitsFrom": "channel",
+            "alarmSensitive": true
+          },
+          "geometry": {
+            "x": 80,
+            "y": 10,
+            "width": 200,
+            "height": 40
+          },
+          "id": "w-003"
+        },
+        {
+          "type": "strip-chart",
+          "props": {
+            "title": "Beam current",
+            "timeRange": 120,
+            "traces": [
+              {
+                "pv": "DEMO:CURRENT",
+                "name": "Current",
+                "axis": 0,
+                "traceType": "line",
+                "lineWidth": 1,
+                "color": "#ff0000"
+              }
+            ],
+            "yAxes": [
+              {
+                "title": "mA",
+                "autoscale": false,
+                "minimum": 0,
+                "maximum": 500,
+                "logScale": false,
+                "grid": true,
+                "visible": true,
+                "color": "#000000"
+              }
+            ],
+            "foregroundColor": "#000000",
+            "backgroundColor": "#000000",
+            "surroundColor": "#85bee8"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 220,
+            "width": 400,
+            "height": 200
+          },
+          "id": "w-004"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "description": "A `pv-radio-group` takes `itemsReversed`: its items are laid out last first, as caQtDM's caChoice with RowInverse.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-radio-group",
+          "props": {
+            "pv": "DEMO:MODE",
+            "orientation": "vertical",
+            "itemsReversed": true
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 100,
+            "height": 90
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "description": "A `pv-meter` with a 270-degree labelled scale, its own face and value colours, alarm-sensitive colours, banded zones from stated limits, and a value format.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-meter",
+          "props": {
+            "pv": "DEMO:P",
+            "min": 0,
+            "max": 10,
+            "sweepAngle": 270,
+            "scaleVisible": true,
+            "foregroundColor": "#000000",
+            "faceColor": "#e0e0e0",
+            "valueColor": "#0000ff",
+            "format": "decimal",
+            "precision": 2,
+            "precisionFromPV": false,
+            "formatTemplate": "%.1f bar",
+            "exponentForm": "printf",
+            "alarmSensitive": true,
+            "zones": "bands",
+            "zoneLimitsFrom": "stated",
+            "zoneLimits": {
+              "lowAlarm": 1,
+              "lowWarning": 2,
+              "highWarning": 8,
+              "highAlarm": 9
+            },
+            "normalZoneColor": "#00ff00",
+            "warningZoneColor": "#f3ba07",
+            "alarmZoneColor": "#ff0000"
+          },
+          "geometry": {
+            "x": 5,
+            "y": 5,
+            "width": 90,
+            "height": 90
+          }
+        }
+      ]
+    }
+  }
+}

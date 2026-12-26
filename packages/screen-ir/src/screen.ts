@@ -49,7 +49,15 @@ export interface ScreenMetadata {
   readonly size: ScreenSize;
   readonly description?: string;
   readonly author?: string;
+  /**
+   * `light` draws the screen, and every colour it doesn't state, in the light mode of its
+   * colours whatever the viewer theme. Absent, the screen follows the viewer theme.
+   */
+  readonly colorMode?: ScreenColorMode;
 }
+
+/** The colour modes a screen may pin itself to. */
+export type ScreenColorMode = 'light';
 
 /**
  * The canonical Canopy screen Intermediate Representation.
@@ -73,5 +81,11 @@ export interface ScreenJSON {
   readonly macros: readonly MacroDeclaration[];
   /** Screen-level formulas, referenced by `formula://<name>` from channel props and rules. */
   readonly formulas?: readonly FormulaDeclaration[];
+  /**
+   * `loc://` addresses (`loc://<name>?type=<type>&init=<value>`, optionally followed by
+   * `&precision=<n>`) the viewer declares when the screen starts, so each initial value
+   * holds whether or not a widget naming it is drawn.
+   */
+  readonly localChannels?: readonly string[];
   readonly root: WidgetNode;
 }

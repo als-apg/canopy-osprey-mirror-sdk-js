@@ -1,0 +1,103 @@
+{
+  "description": "A `live-image` carries every prop it accepts, as a camera with a region of interest and in scan mode.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "live-image",
+          "props": {
+            "pv": "DEMO:CAM:DATA",
+            "widthChannel": "DEMO:CAM:WIDTH",
+            "heightChannel": "DEMO:CAM:HEIGHT",
+            "encoding": "yuv421",
+            "packing": "msb12",
+            "colorMap": "custom",
+            "customColors": [
+              "black",
+              "red",
+              "yellow"
+            ],
+            "discreteCustomColors": true,
+            "simpleView": false,
+            "levels": "fixed",
+            "minLevel": 0,
+            "maxLevel": 4095,
+            "minLevelChannel": "DEMO:CAM:MIN",
+            "maxLevelChannel": "DEMO:CAM:MAX",
+            "fit": true,
+            "roiReadChannels": [
+              "DEMO:ROI:X",
+              "DEMO:ROI:Y",
+              "DEMO:ROI:W",
+              "DEMO:ROI:H"
+            ],
+            "roiReadType": "center-size",
+            "roiReadMarker": "box-crosshairs",
+            "roiWriteChannels": [
+              "DEMO:ROI:X1",
+              "DEMO:ROI:Y1",
+              "DEMO:ROI:X2",
+              "DEMO:ROI:Y2"
+            ],
+            "roiWriteType": "corners",
+            "roiWriteMarker": "box"
+          },
+          "geometry": {
+            "x": 5,
+            "y": 10,
+            "width": 40,
+            "height": 80
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "live-image",
+          "props": {
+            "pv": "DEMO:SCAN:ROW",
+            "widthChannel": "DEMO:SCAN:WIDTH",
+            "heightChannel": "DEMO:SCAN:HEIGHT",
+            "encoding": "mono",
+            "colorMap": "jet",
+            "levels": "auto",
+            "rowChannel": "DEMO:SCAN:INDEX",
+            "newScanChannel": "DEMO:SCAN:NEW"
+          },
+          "geometry": {
+            "x": 55,
+            "y": 10,
+            "width": 40,
+            "height": 80
+          }
+        }
+      ]
+    }
+  }
+}

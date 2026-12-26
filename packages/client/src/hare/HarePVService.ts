@@ -1,5 +1,5 @@
 import { AlarmSeverity } from '../alarm.js';
-import type { PVData, PVListener, PVService } from '../pv/PVService.js';
+import type { PVData, PVListener, PVService, SubscribeOptions } from '../pv/PVService.js';
 import { DISCONNECTED_PV } from '../pv/PVService.js';
 import { canopyFetch } from '../rest/canopyFetch.js';
 import type { FetchLike, WebSocketFactory } from '../transport.js';
@@ -115,11 +115,22 @@ const MAX_PVS_PER_FRAME = 1000;
 
 type PendingOpType = 'subscribe' | 'unsubscribe';
 
+/** The form a PV is subscribed in on the wire: `numbers` sends `charArrays: "numbers"`. */
+type WireForm = 'default' | 'numbers';
+
 interface PendingOp {
   type: PendingOpType;
   pvName: string;
-  /** Cleared when a later unsubscribe cancels this subscribe before it was sent. */
+  /** Cleared when a later unsubscribe replaces or cancels this subscribe before it was sent. */
   live: boolean;
+  /** A subscribe's form: the latest one asked for before the flush. */
+  form: WireForm;
+  /**
+   * True for a subscribe of a PV the server does not hold (its first
+   * listener): a later unsubscribe cancels it. A form change of a held PV is
+   * never cancelled, only replaced by the unsubscribe.
+   */
+  isNew: boolean;
 }
 
 /** One `submit()` call waiting for, or holding, its PV's write slot. */
@@ -215,9 +226,16 @@ export class HarePVService implements PVService {
   private readonly putTimeoutMs: number;
   private readonly socket: ResilientSocket;
 
+  // Listeners and snapshots of the default form, and of the numbers form
+  // (`charArrays: 'numbers'`). A PV is held while either form has a listener,
+  // on one wire subscription whose form is `numbers` while any listener asks.
   private listeners = new Map<string, Set<PVListener>>();
   private snapshots = new Map<string, PVData>();
+  private numberListeners = new Map<string, Set<PVListener>>();
+  private numberSnapshots = new Map<string, PVData>();
   private metas = new Map<string, PVMetaDTO>();
+  // Per PV of the current socket: the form of the last subscribe sent.
+  private sentForms = new Map<string, WireForm>();
 
   private _status: HareConnectionStatus = 'idle';
   // Identity from the last heartbeat; kept across disconnects (the link
@@ -290,6 +308,7 @@ export class HarePVService implements PVService {
   disconnect(): void {
     this.socket.close();
     this.clearPending();
+    this.forgetWire();
     this.connection = null;
     this.forgetHeartbeat();
     this.markAllDisconnected();
@@ -297,51 +316,79 @@ export class HarePVService implements PVService {
 
   // ── Subscriptions ───────────────────────────────────────────────────────
 
-  subscribe(pvName: string, listener: PVListener): () => void {
-    let set = this.listeners.get(pvName);
-    const isFirstListener = !set || set.size === 0;
+  /**
+   * Listen to `pvName`. With `options.charArrays === 'numbers'` the listener
+   * gets the numbers form: a CA CHAR array's bytes (`numbers[pv]` of each
+   * frame). A frame without them gives the same value as the default form (a
+   * channel that is not a CHAR array, or a server without the option), except
+   * that the text of a CHAR array, which the server marks (`charArray` in
+   * `data[pv]`, with `valueKind` `string`), never reaches such a listener.
+   * The PV is subscribed once on the wire, in the numbers form while any
+   * listener asks for it.
+   */
+  subscribe(pvName: string, listener: PVListener, options?: SubscribeOptions): () => void {
+    const numbers = options?.charArrays === 'numbers';
+    const wasHeld = this.isHeld(pvName);
+    const hadNumbers = this.numberListeners.has(pvName);
+    const listeners = numbers ? this.numberListeners : this.listeners;
+    const snapshots = numbers ? this.numberSnapshots : this.snapshots;
+    let set = listeners.get(pvName);
     if (!set) {
       set = new Set();
-      this.listeners.set(pvName, set);
+      listeners.set(pvName, set);
     }
     set.add(listener);
 
-    let snapshot = this.snapshots.get(pvName);
+    let snapshot = snapshots.get(pvName);
     const linkDown =
       this._status === 'disconnected' || (this._status === 'connecting' && this.openCount > 0);
     if (!snapshot && linkDown) {
       // The link is down, or coming back after a socket had opened: say so at
       // once instead of leaving the PV silent until the next connect.
       snapshot = disconnectedCopy(DISCONNECTED_PV, undefined);
-      this.snapshots.set(pvName, snapshot);
+      snapshots.set(pvName, snapshot);
     }
     if (snapshot) {
       listener(snapshot);
     }
 
     // Queued only while a socket is open; otherwise the next open
-    // resubscribes every PV with listeners.
-    if (isFirstListener && this.connection !== null) {
-      this.enqueue('subscribe', pvName);
+    // resubscribes every held PV in its form.
+    if (this.connection !== null) {
+      if (!wasHeld) {
+        this.enqueueSubscribe(pvName, this.formOf(pvName), true);
+      } else if (numbers && !hadNumbers) {
+        this.enqueueSubscribe(pvName, 'numbers', false);
+      }
     }
 
     return () => {
-      const subs = this.listeners.get(pvName);
+      const subs = listeners.get(pvName);
       if (!subs) return;
       subs.delete(listener);
-      if (subs.size === 0) {
-        this.listeners.delete(pvName);
+      if (subs.size > 0) return;
+      listeners.delete(pvName);
+      if (numbers) {
+        this.numberSnapshots.delete(pvName);
+      }
+      if (!this.isHeld(pvName)) {
         this.snapshots.delete(pvName);
+        this.numberSnapshots.delete(pvName);
         this.metas.delete(pvName);
         if (this.connection !== null) {
-          this.enqueue('unsubscribe', pvName);
+          this.enqueueUnsubscribe(pvName);
         }
+      } else if (numbers && this.connection !== null) {
+        this.enqueueSubscribe(pvName, 'default', false);
       }
     };
   }
 
-  getSnapshot(pvName: string): PVData | undefined {
-    return this.snapshots.get(pvName);
+  /** The latest data in the form `options` asks for (see `subscribe()`); undefined when there is none. */
+  getSnapshot(pvName: string, options?: SubscribeOptions): PVData | undefined {
+    return options?.charArrays === 'numbers'
+      ? this.numberSnapshots.get(pvName)
+      : this.snapshots.get(pvName);
   }
 
   getMeta(pvName: string): PVMetaDTO | undefined {
@@ -607,6 +654,7 @@ export class HarePVService implements PVService {
       // resubscribes every PV that still has listeners. A new socket has
       // delivered no heartbeat yet.
       this.clearPending();
+      this.forgetWire();
       this.forgetHeartbeat();
     }
   }
@@ -620,27 +668,58 @@ export class HarePVService implements PVService {
   /** The socket dropped on its own (an explicit `disconnect()` never gets here). */
   private handleSocketClose(): void {
     this.clearPending();
+    this.forgetWire();
     this.connection = null;
     this.forgetHeartbeat();
     this.markAllDisconnected();
   }
 
   private resubscribeAll(): void {
-    const pvNames = [...this.listeners.keys()];
-    if (pvNames.length > 0) {
-      this.sendFrames('subscribe', pvNames);
-    }
+    const held = this.heldNames();
+    const plain = held.filter((pvName) => this.formOf(pvName) === 'default');
+    const numbers = held.filter((pvName) => this.formOf(pvName) === 'numbers');
+    if (plain.length > 0) this.sendFrames('subscribe', plain, 'default');
+    if (numbers.length > 0) this.sendFrames('subscribe', numbers, 'numbers');
   }
 
   private markAllDisconnected(): void {
     // The server re-describes every PV on the next subscribe.
     this.metas.clear();
-    for (const pvName of this.listeners.keys()) {
-      const previous = this.snapshots.get(pvName);
+    this.markDisconnected(this.heldNames(), this.listeners, this.snapshots);
+    this.markDisconnected(this.numberListeners.keys(), this.numberListeners, this.numberSnapshots);
+  }
+
+  /** Replace each PV's snapshot of one form with a disconnected copy, and deliver it. */
+  private markDisconnected(
+    pvNames: Iterable<string>,
+    listeners: Map<string, Set<PVListener>>,
+    snapshots: Map<string, PVData>
+  ): void {
+    for (const pvName of pvNames) {
+      const previous = snapshots.get(pvName);
       const data = disconnectedCopy(previous ?? DISCONNECTED_PV, previous?.valueKind);
-      this.snapshots.set(pvName, data);
-      this.notify(pvName, data);
+      snapshots.set(pvName, data);
+      this.notify(listeners, pvName, data);
     }
+  }
+
+  private isHeld(pvName: string): boolean {
+    return this.listeners.has(pvName) || this.numberListeners.has(pvName);
+  }
+
+  /** Every held PV, default-form listeners' first, each once. */
+  private heldNames(): string[] {
+    return [...new Set([...this.listeners.keys(), ...this.numberListeners.keys()])];
+  }
+
+  /** The wire form a held PV needs: `numbers` while any listener asks for it. */
+  private formOf(pvName: string): WireForm {
+    return this.numberListeners.has(pvName) ? 'numbers' : 'default';
+  }
+
+  /** The socket is gone: the server holds nothing for this client any more. */
+  private forgetWire(): void {
+    this.sentForms.clear();
   }
 
   // ── Frame handling ──────────────────────────────────────────────────────
@@ -652,27 +731,25 @@ export class HarePVService implements PVService {
         for (const [pvName, meta] of Object.entries(frame.meta)) {
           // Gate on listeners like applyValue does, so a stray initial for an
           // already-unsubscribed PV cannot park meta in the cache forever.
-          if (this.listeners.has(pvName)) {
+          if (this.isHeld(pvName)) {
             this.metas.set(pvName, meta);
           }
         }
         for (const [pvName, dto] of Object.entries(frame.data)) {
-          this.applyValue(pvName, dto);
+          this.applyValue(pvName, dto, frame.numbers?.[pvName]);
         }
         break;
       case 'diff':
         for (const [pvName, dto] of Object.entries(frame.data)) {
-          this.applyValue(pvName, dto);
+          this.applyValue(pvName, dto, frame.numbers?.[pvName]);
         }
         break;
       case 'error':
+        if (frame.pvNames) this.applyRefusal(frame.pvNames, `${frame.code}: ${frame.message}`);
         this.reportError({ code: frame.code, message: frame.message });
         break;
       case 'heartbeat':
         this.applyHeartbeat(frame);
-        break;
-      case 'pong':
-        // Liveness only (the socket already counted it).
         break;
     }
   }
@@ -735,43 +812,61 @@ export class HarePVService implements PVService {
     }
   }
 
-  private applyValue(pvName: string, dto: PVValueDTO): void {
-    if (!this.listeners.has(pvName)) {
+  /**
+   * One frame's value of `pvName` (`data[pv]`) and its numbers form
+   * (`numbers[pv]`, when the frame carries one). The marked text of a CHAR
+   * array without its bytes was sent for a subscribe in the default form, so
+   * the numbers listeners get nothing from it.
+   */
+  private applyValue(pvName: string, dto: PVValueDTO, numbersDto: PVValueDTO | undefined): void {
+    if (!this.isHeld(pvName)) {
       // Stray frame for a PV nobody is listening to anymore (e.g. an
       // in-flight diff that arrived just after the last unsubscribe).
       return;
     }
 
     const meta = this.metas.get(pvName);
-    const connected = dto.connected !== false;
-    // Fall back to INVALID if the server ever grows a severity we don't know.
-    const severity = connected
-      ? (SEVERITY_MAP[dto.severity] ?? AlarmSeverity.INVALID)
-      : AlarmSeverity.DISCONNECTED;
-
-    const fresh: PVData = {
-      value: toPVDataValue(dto.value),
-      displayValue: formatDisplayValue(dto, meta),
-      severity,
-      connected,
-      timestamp: Math.floor(dto.tsNs / 1e6),
-      units: meta?.units ?? '',
-      precision: meta?.precision ?? 0,
-      lowerLimit: meta?.displayLow ?? 0,
-      upperLimit: meta?.displayHigh ?? 0,
-      enumChoices: meta?.enumChoices ?? undefined,
-      valueKind: dto.valueKind,
-    };
-    const data = connected
-      ? fresh
-      : disconnectedCopy(fresh, this.snapshots.get(pvName)?.valueKind ?? dto.valueKind);
-
+    const data = buildPVData(dto, meta, this.snapshots.get(pvName)?.valueKind);
     this.snapshots.set(pvName, data);
-    this.notify(pvName, data);
+    this.notify(this.listeners, pvName, data);
+
+    if (!this.numberListeners.has(pvName)) return;
+    if (!numbersDto && isCharArrayText(dto)) return;
+    const previousKind = this.numberSnapshots.get(pvName)?.valueKind;
+    const numbersData = buildPVData(numbersDto ?? dto, meta, previousKind);
+    this.numberSnapshots.set(pvName, numbersData);
+    this.notify(this.numberListeners, pvName, numbersData);
   }
 
-  private notify(pvName: string, data: PVData): void {
-    const subs = this.listeners.get(pvName);
+  /**
+   * The server refused to subscribe `pvNames` and holds nothing for them, so
+   * no value will come: each held one becomes a disconnected copy carrying
+   * `reason` as its `error`, in every form it is held in. A name nobody holds
+   * is ignored. A later value for the name (a resubscribe the server takes)
+   * replaces the refusal as any value does.
+   */
+  private applyRefusal(pvNames: readonly string[], reason: string): void {
+    for (const pvName of new Set(pvNames)) {
+      if (!this.isHeld(pvName)) continue;
+      this.sentForms.delete(pvName);
+      for (const [listeners, snapshots] of [
+        [this.listeners, this.snapshots],
+        [this.numberListeners, this.numberSnapshots],
+      ] as const) {
+        if (!listeners.has(pvName)) continue;
+        const previous = snapshots.get(pvName);
+        const data: PVData = {
+          ...disconnectedCopy(previous ?? DISCONNECTED_PV, previous?.valueKind),
+          error: reason,
+        };
+        snapshots.set(pvName, data);
+        this.notify(listeners, pvName, data);
+      }
+    }
+  }
+
+  private notify(listeners: Map<string, Set<PVListener>>, pvName: string, data: PVData): void {
+    const subs = listeners.get(pvName);
     if (!subs) return;
     for (const listener of subs) {
       listener(data);
@@ -780,19 +875,37 @@ export class HarePVService implements PVService {
 
   // ── Outbound messages ───────────────────────────────────────────────────
 
-  private enqueue(type: PendingOpType, pvName: string): void {
+  /**
+   * Queue a subscribe of `pvName` in `form`: `isNew` for its first listener,
+   * else a form change of a PV the server holds. One pending subscribe per PV
+   * carries the latest form asked for.
+   */
+  private enqueueSubscribe(pvName: string, form: WireForm, isNew: boolean): void {
     const latest = this.pendingByName.get(pvName);
-    if (type === 'unsubscribe' && latest?.type === 'subscribe') {
-      // A subscribe is only issued when the PV had no listeners, so the server
-      // does not hold it; dropping the unsent subscribe together with this
-      // unsubscribe leaves the server exactly where both frames would.
-      latest.live = false;
-      this.pendingByName.delete(pvName);
+    if (latest?.type === 'subscribe') {
+      latest.form = form;
       return;
     }
-    const op: PendingOp = { type, pvName, live: true };
+    this.pushOp({ type: 'subscribe', pvName, live: true, form, isNew });
+  }
+
+  private enqueueUnsubscribe(pvName: string): void {
+    const latest = this.pendingByName.get(pvName);
+    if (latest?.type === 'subscribe') {
+      latest.live = false;
+      this.pendingByName.delete(pvName);
+      // A first subscribe is only issued when the PV had no listeners, so the
+      // server does not hold it: dropping it together with this unsubscribe
+      // leaves the server exactly where both frames would. A form change of a
+      // held PV is replaced by the unsubscribe, never cancelled against it.
+      if (latest.isNew) return;
+    }
+    this.pushOp({ type: 'unsubscribe', pvName, live: true, form: 'default', isNew: false });
+  }
+
+  private pushOp(op: PendingOp): void {
     this.pendingOps.push(op);
-    this.pendingByName.set(pvName, op);
+    this.pendingByName.set(op.pvName, op);
     if (!this.flushScheduled) {
       this.flushScheduled = true;
       scheduleMicrotask(() => this.flushPending());
@@ -806,8 +919,10 @@ export class HarePVService implements PVService {
 
   /**
    * Send the pending ops in call order, one frame per run of consecutive
-   * same-type ops (Hare applies frames strictly in arrival order, so a run
-   * never crosses an op of the other type).
+   * ops of the same type and form (Hare applies frames strictly in arrival
+   * order, so a run never crosses another op). A form change back to the form
+   * already sent is dropped, unless the numbers listeners have no value: they
+   * need the `initial` that answers the subscribe.
    */
   private flushPending(): void {
     this.flushScheduled = false;
@@ -818,16 +933,26 @@ export class HarePVService implements PVService {
     if (this.connection === null) return;
 
     let runType: PendingOpType | null = null;
+    let runForm: WireForm = 'default';
     let run: string[] = [];
     let seen = new Set<string>();
     const emit = () => {
-      if (runType && run.length > 0) this.sendFrames(runType, run);
+      if (runType && run.length > 0) this.sendFrames(runType, run, runForm);
     };
     for (const op of ops) {
       if (!op.live) continue;
-      if (op.type !== runType) {
+      if (
+        op.type === 'subscribe' &&
+        !op.isNew &&
+        this.sentForms.get(op.pvName) === op.form &&
+        (op.form === 'default' || this.numberSnapshots.has(op.pvName))
+      ) {
+        continue;
+      }
+      if (op.type !== runType || op.form !== runForm) {
         emit();
         runType = op.type;
+        runForm = op.form;
         run = [];
         seen = new Set();
       }
@@ -839,10 +964,25 @@ export class HarePVService implements PVService {
     emit();
   }
 
-  /** Sent only while the socket is open (ResilientSocket.send drops it otherwise). */
-  private sendFrames(type: PendingOpType, pvNames: string[]): void {
+  /**
+   * Sent only while the socket is open (ResilientSocket.send drops it
+   * otherwise). A subscribe in the numbers form carries `charArrays:
+   * "numbers"`; every other message is exactly `{ type, pvNames }`.
+   */
+  private sendFrames(type: PendingOpType, pvNames: string[], form: WireForm): void {
+    const numbers = type === 'subscribe' && form === 'numbers';
     for (let i = 0; i < pvNames.length; i += MAX_PVS_PER_FRAME) {
-      this.socket.send({ type, pvNames: pvNames.slice(i, i + MAX_PVS_PER_FRAME) });
+      const chunk = pvNames.slice(i, i + MAX_PVS_PER_FRAME);
+      this.socket.send(
+        numbers ? { type, pvNames: chunk, charArrays: 'numbers' } : { type, pvNames: chunk }
+      );
+    }
+    for (const pvName of pvNames) {
+      if (type === 'subscribe') {
+        this.sentForms.set(pvName, form);
+      } else {
+        this.sentForms.delete(pvName);
+      }
     }
   }
 
@@ -866,11 +1006,69 @@ export class HarePVService implements PVService {
 // ── Value / display formatting helpers ──────────────────────────────────────
 
 /**
+ * Whether a payload is a CHAR array's text. The mark alone does not say so: a
+ * server set to serve CHAR arrays as numbers marks a `waveform`.
+ */
+function isCharArrayText(dto: PVValueDTO): boolean {
+  return dto.charArray === true && dto.valueKind === ValueKind.STRING;
+}
+
+/**
+ * The `PVData` of one wire value with the PV's meta: units, precision, limits,
+ * enum choices, `writable` and alarm limits from `meta`, the rest from `dto`.
+ * A disconnected value becomes a disconnected copy holding the empty value of
+ * `previousKind` (the kind this form last delivered), else of the DTO's kind.
+ */
+function buildPVData(
+  dto: PVValueDTO,
+  meta: PVMetaDTO | undefined,
+  previousKind: ValueKind | undefined
+): PVData {
+  const connected = dto.connected !== false;
+  // Fall back to INVALID if the server ever grows a severity we don't know.
+  const severity = connected
+    ? (SEVERITY_MAP[dto.severity] ?? AlarmSeverity.INVALID)
+    : AlarmSeverity.DISCONNECTED;
+
+  const fresh: PVData = {
+    value: toPVDataValue(dto.value),
+    displayValue: formatDisplayValue(dto, meta),
+    severity,
+    connected,
+    timestamp: Math.floor(dto.tsNs / 1e6),
+    units: meta?.units ?? '',
+    precision: meta?.precision ?? 0,
+    lowerLimit: meta?.displayLow ?? 0,
+    upperLimit: meta?.displayHigh ?? 0,
+    enumChoices: meta?.enumChoices ?? undefined,
+    writable: meta?.writable ?? null,
+    alarmLimits: meta
+      ? {
+          lowAlarm: meta.alarmLow ?? null,
+          lowWarning: meta.warningLow ?? null,
+          highWarning: meta.warningHigh ?? null,
+          highAlarm: meta.alarmHigh ?? null,
+        }
+      : null,
+    valueKind: dto.valueKind,
+  };
+  if (dto.error != null) {
+    fresh.error = dto.error;
+  }
+  if (dto.charArray === true && !isCharArrayText(dto)) {
+    fresh.charArray = true;
+  }
+  return connected ? fresh : disconnectedCopy(fresh, previousKind ?? dto.valueKind);
+}
+
+/**
  * A disconnected copy of `base`: `connected: false`, DISCONNECTED severity,
  * `displayValue` `''` and the empty value of `kind` (waveform `[]`, string
  * `''`, table with no labels or columns, anything else `0`). The last value is
  * never carried over, nor are `enumChoices`: an enum's empty value `0` would
- * otherwise read as its first state. `kind` becomes the copy's `valueKind`;
+ * otherwise read as its first state. Nor is `writable`: a disconnected channel
+ * reports no write access. Nor are `alarmLimits`: a disconnected channel
+ * states no limits. `kind` becomes the copy's `valueKind`;
  * when it is undefined the copy has no `valueKind` key at all ("unknown").
  * Other fields (units, limits, timestamp …) come from `base`.
  */
@@ -883,6 +1081,8 @@ function disconnectedCopy(base: PVData, kind: ValueKind | undefined): PVData {
     severity: AlarmSeverity.DISCONNECTED,
   };
   delete copy.enumChoices;
+  delete copy.writable;
+  delete copy.alarmLimits;
   if (kind === undefined) {
     delete copy.valueKind;
   } else {

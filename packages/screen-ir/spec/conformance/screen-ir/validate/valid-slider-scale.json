@@ -1,0 +1,74 @@
+{
+  "description": "A `pv-slider` takes `scalePosition` (`leading` or `trailing`), and its value text, drawn only with `showValue` true, takes `valueColor`, `format`, `precision` and `precisionFromPV`.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-slider",
+          "props": {
+            "pv": "DEMO:A",
+            "min": 0,
+            "max": 10,
+            "orientation": "horizontal",
+            "scalePosition": "trailing",
+            "showValue": true,
+            "valueColor": "#000000",
+            "format": "decimal",
+            "precision": 2,
+            "precisionFromPV": false
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 180,
+            "height": 50
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-slider",
+          "props": {
+            "pv": "DEMO:B",
+            "orientation": "vertical",
+            "scalePosition": "leading",
+            "showValue": false
+          },
+          "geometry": {
+            "x": 10,
+            "y": 70,
+            "width": 50,
+            "height": 120
+          }
+        }
+      ]
+    }
+  }
+}

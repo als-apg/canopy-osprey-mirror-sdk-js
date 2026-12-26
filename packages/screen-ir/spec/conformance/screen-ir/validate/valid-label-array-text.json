@@ -1,0 +1,64 @@
+{
+  "description": "A `pv-label` takes `arrayText`: `lines` writes each string of a string array on its own line, `first` only the first string.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-label",
+          "props": {
+            "pv": "DEMO:NAMES",
+            "arrayText": "lines"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 120,
+            "height": 60
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-label",
+          "props": {
+            "pv": "DEMO:NAMES",
+            "arrayText": "first"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 80,
+            "width": 120,
+            "height": 20
+          }
+        }
+      ]
+    }
+  }
+}

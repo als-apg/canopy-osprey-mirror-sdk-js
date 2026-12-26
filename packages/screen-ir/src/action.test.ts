@@ -15,6 +15,11 @@ const variants: Action[] = [
   { type: 'close_display' },
   { type: 'run_script' },
   { type: 'run_script', file: 'scripts/reset.py', description: 'Reset' },
+  { type: 'reload_display' },
+  { type: 'print_display' },
+  { type: 'maximize_display' },
+  { type: 'maximize_display', fullScreen: true },
+  { type: 'maximize_display', fullScreen: false },
 ];
 
 describe('isAction', () => {
@@ -45,6 +50,9 @@ describe('isAction', () => {
     ['open_file without file', { type: 'open_file' }],
     ['run_script numeric file', { type: 'run_script', file: 3 }],
     ['run_script boolean description', { type: 'run_script', description: false }],
+    ['maximize_display string fullScreen', { type: 'maximize_display', fullScreen: 'true' }],
+    ['maximize_display numeric fullScreen', { type: 'maximize_display', fullScreen: 1 }],
+    ['maximize_display null fullScreen', { type: 'maximize_display', fullScreen: null }],
   ])('rejects %s', (_label, v) => {
     expect(isAction(v)).toBe(false);
   });
@@ -57,6 +65,22 @@ describe('readActions', () => {
 
   it('returns [] when any entry fails the guard', () => {
     expect(readActions({ actions: [variants[0], { type: 'nope' }] })).toEqual([]);
+  });
+
+  it('returns [] when a window action sits beside an unknown type', () => {
+    expect(
+      readActions({
+        actions: [{ type: 'reload_display' }, { type: 'maximize_display' }, { type: 'nope' }],
+      })
+    ).toEqual([]);
+  });
+
+  it('returns [] when maximize_display carries a non-boolean fullScreen', () => {
+    expect(
+      readActions({
+        actions: [{ type: 'print_display' }, { type: 'maximize_display', fullScreen: 'yes' }],
+      })
+    ).toEqual([]);
   });
 
   it('returns [] when actions is absent or not an array', () => {

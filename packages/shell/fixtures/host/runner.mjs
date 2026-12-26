@@ -93,10 +93,41 @@ export function normalizeLength(zone, value) {
 async function evaluateRow(el, arg) {
   const doc = el.ownerDocument;
   const view = doc.defaultView;
-  // A face can stay in `loading` after its files arrived (seen in Firefox); the row is then
-  // read with the faces that did load instead of waiting out the test's timeout.
+  // The row is read once no font face is loading. Firefox can resolve `fonts.ready` while a face
+  // is still loading (a load it dropped and that was asked for again), so the status is read
+  // again until it is no longer `loading`. A face can also stay in `loading` after its files
+  // arrived (seen in Firefox): after 5 s the row is read with the faces that did load instead
+  // of waiting out the test's timeout. A load Firefox drops when it rebuilds the font faces can
+  // leave the set `loaded` with no face of a family loading and none loaded, and no font event
+  // after it: text inside an SVG (a chart's) is drawn in its chart's family only once that family
+  // has loaded. So the families the element and its SVG root name are asked for, and SVG text is
+  // read once it names its root's family, within the same 5 s. Two frames then let a consumer
+  // that redraws once its face has loaded paint.
   if (doc.fonts && doc.fonts.ready) {
-    await Promise.race([doc.fonts.ready, new Promise((done) => view.setTimeout(done, 5000))]);
+    const pause = (ms) => new Promise((done) => view.setTimeout(done, ms));
+    const deadline = Date.now() + 5000;
+    await Promise.race([doc.fonts.ready, pause(5000)]);
+    while (doc.fonts.status === 'loading' && Date.now() < deadline) await pause(20);
+    const root = el instanceof view.SVGElement ? el.ownerSVGElement : null;
+    const named = (node) => view.getComputedStyle(node).fontFamily.split(',')[0].trim();
+    if (typeof doc.fonts.load === 'function') {
+      const families = [...new Set([el, root].filter(Boolean).map(named))].filter(Boolean);
+      const left = Math.max(0, deadline - Date.now());
+      await Promise.race([
+        Promise.all(families.map((f) => doc.fonts.load(`1em ${f}`).catch(() => undefined))),
+        pause(left),
+      ]);
+    }
+    const same = () => normalizeFont(named(el)) === normalizeFont(named(root));
+    while (root !== null && !same() && Date.now() < deadline) await pause(20);
+    const frame = () =>
+      new Promise((done) =>
+        typeof view.requestAnimationFrame === 'function'
+          ? view.requestAnimationFrame(() => done(undefined))
+          : view.setTimeout(done, 16)
+      );
+    await frame();
+    await frame();
   }
 
   const gated = doc.documentElement.hasAttribute(arg.hostAttribute);

@@ -37,9 +37,21 @@ export interface PVValueDTO {
   value: PVWireValue;
   valueKind: ValueKind;
   severity: HareAlarmSeverity;
+  /**
+   * The channel's alarm status code (EPICS STAT), as canopy serves it. Absent
+   * from older servers' frames; `HarePVService` does not read it.
+   */
+  alarmStatus?: number;
   tsNs: number;
   connected: boolean;
   error: string | null;
+  /**
+   * True when the value is a Channel Access CHAR array: its text cut at the
+   * first NUL (`valueKind` `string`, in `data[pv]`), or its bytes (0-255, no
+   * NUL cut; `waveform`, in `numbers[pv]`, and in `data[pv]` from a server set
+   * to serve no text). Absent on every other value, and when disconnected.
+   */
+  charArray?: true;
 }
 
 /**
@@ -74,6 +86,8 @@ export interface HareInitialFrame {
   data: Record<string, PVValueDTO>;
   meta: Record<string, PVMetaDTO>;
   count: number;
+  /** See {@link HareDiffFrame.numbers}. */
+  numbers?: Record<string, PVValueDTO>;
 }
 
 export interface HareDiffFrame {
@@ -81,6 +95,12 @@ export interface HareDiffFrame {
   data: Record<string, PVValueDTO>;
   count: number;
   timestamp: number;
+  /**
+   * The bytes of each CA CHAR array value in `data` whose PV this client holds
+   * in the numbers form (`charArrays: "numbers"`): `valueKind` `waveform`,
+   * `charArray: true`. Absent when there is none, and from older servers.
+   */
+  numbers?: Record<string, PVValueDTO>;
 }
 
 /**
@@ -171,6 +191,12 @@ export interface HareErrorFrame {
   type: 'error';
   code: string;
   message: string;
+  /**
+   * The names a subscribe was refused for (`invalid_pv_name`): the server
+   * dropped them and will send nothing for them; the rest of the batch
+   * subscribed. Absent on an error about no particular PV.
+   */
+  pvNames?: string[];
 }
 
 export type HareServerFrame =
@@ -181,6 +207,12 @@ export type HareServerFrame =
 export interface HareSubscribeMessage {
   type: 'subscribe';
   pvNames: string[];
+  /**
+   * `"numbers"` holds the named PVs in the numbers form: frames also carry a
+   * CA CHAR array's bytes in `numbers[pv]`. Omitted, the named PVs are held in
+   * the default form (a PV already held in the numbers form is set back).
+   */
+  charArrays?: 'numbers';
 }
 
 export interface HareUnsubscribeMessage {

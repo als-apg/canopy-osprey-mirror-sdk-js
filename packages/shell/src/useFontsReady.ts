@@ -1,30 +1,81 @@
 import { useEffect, useState } from 'react';
 
-// One load promise per family per document. A chart font is requested once,
-// however many charts mount, and every later mount awaits the same promise.
-const loads = new WeakMap<Document, Map<string, Promise<void>>>();
+// What one document knows of each family: whether a load of it has settled, and
+// who waits for that. A family is asked for once; it is asked for again only
+// while no load of it has settled, each time the document's font set finishes a
+// round of loading. Firefox drops a `fonts.load()` that is in flight when it
+// rebuilds the document's font faces, and that promise never settles: a pending
+// load is never what a later mount waits on.
+interface Family {
+  settled: boolean;
+  waiters: Set<() => void>;
+}
 
-function loadFamily(family: string, doc: Document): Promise<void> {
-  let perDoc = loads.get(doc);
-  if (!perDoc) {
-    perDoc = new Map();
-    loads.set(doc, perDoc);
+interface DocFonts {
+  families: Map<string, Family>;
+  listening: boolean;
+}
+
+const docs = new WeakMap<Document, DocFonts>();
+
+function ask(doc: Document, name: string, family: Family): void {
+  const settle = () => {
+    if (family.settled) return;
+    family.settled = true;
+    for (const wake of family.waiters) wake();
+    family.waiters.clear();
+  };
+  // A rejected load still settles: the caller draws with the fallback face
+  // instead of waiting forever.
+  doc.fonts.load('1em ' + name).then(settle, settle);
+}
+
+function fontsOf(doc: Document): DocFonts {
+  let state = docs.get(doc);
+  if (!state) {
+    state = { families: new Map(), listening: false };
+    docs.set(doc, state);
   }
-  let pending = perDoc.get(family);
-  if (!pending) {
-    // A rejected load still settles: the caller draws with the fallback face
-    // instead of waiting forever. Documents without the Font Loading API
-    // (jsdom, old embeds) have nothing to wait for.
-    pending =
-      doc.fonts && typeof doc.fonts.load === 'function'
-        ? doc.fonts.load('1em ' + family).then(
-            () => undefined,
-            () => undefined
-          )
-        : Promise.resolve();
-    perDoc.set(family, pending);
+  return state;
+}
+
+/**
+ * Calls `wake` once a load of `name` has settled in `doc`, and returns the call
+ * that stops waiting. Documents without the Font Loading API (jsdom, old embeds)
+ * have nothing to wait for.
+ */
+function whenLoaded(name: string, doc: Document, wake: () => void): () => void {
+  if (!doc.fonts || typeof doc.fonts.load !== 'function') {
+    void Promise.resolve().then(wake);
+    return () => undefined;
   }
-  return pending;
+  const state = fontsOf(doc);
+  let family = state.families.get(name);
+  if (family?.settled) {
+    void Promise.resolve().then(wake);
+    return () => undefined;
+  }
+  const waiter = () => wake();
+  if (!family) {
+    family = { settled: false, waiters: new Set([waiter]) };
+    state.families.set(name, family);
+    ask(doc, name, family);
+  } else {
+    family.waiters.add(waiter);
+  }
+  const fonts = doc.fonts;
+  if (!state.listening && typeof fonts.addEventListener === 'function') {
+    state.listening = true;
+    const again = () => {
+      for (const [n, f] of state.families) if (!f.settled) ask(doc, n, f);
+    };
+    fonts.addEventListener('loadingdone', again);
+    fonts.addEventListener('loadingerror', again);
+  }
+  const held = family;
+  return () => {
+    held.waiters.delete(waiter);
+  };
 }
 
 /**
@@ -43,13 +94,7 @@ export function useFontsReady(family: string | undefined, doc?: Document): boole
 
   useEffect(() => {
     if (!family || !target) return;
-    let live = true;
-    void loadFamily(family, target).then(() => {
-      if (live) setSettled({ family, doc: target });
-    });
-    return () => {
-      live = false;
-    };
+    return whenLoaded(family, target, () => setSettled({ family, doc: target }));
   }, [family, target]);
 
   return !!family && settled !== null && settled.family === family && settled.doc === target;

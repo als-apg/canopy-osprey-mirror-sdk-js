@@ -88,6 +88,11 @@ export interface UnknownWidgetProps {
  *   source screen.
  * - `open_webpage` / `open_file` open a URL or a file.
  * - `close_display` closes the screen hosting the widget.
+ * - `reload_display` re-reads the hosting screen from its source with its current
+ *   macros, replaced ones included, and starts it fresh.
+ * - `print_display` prints the hosting screen.
+ * - `maximize_display` shows the hosting screen's window or tile maximized, or full
+ *   screen when `fullScreen` is `true`.
  *
  * {@link isAction} checks field types only; it does not judge whether an action is
  * safe to run. A runtime must refuse `execute`, `run_script` and `open_file` unless
@@ -110,7 +115,10 @@ export type Action =
   | { readonly type: 'run_script'; readonly file?: string; readonly description?: string }
   | { readonly type: 'open_webpage'; readonly url: string }
   | { readonly type: 'open_file'; readonly file: string }
-  | { readonly type: 'close_display' };
+  | { readonly type: 'close_display' }
+  | { readonly type: 'reload_display' }
+  | { readonly type: 'print_display' }
+  | { readonly type: 'maximize_display'; readonly fullScreen?: boolean };
 
 const OPEN_DISPLAY_TARGETS: ReadonlySet<unknown> = new Set(['replace', 'tab', 'window']);
 
@@ -142,7 +150,11 @@ export function isAction(x: unknown): x is Action {
     case 'open_file':
       return typeof x.file === 'string';
     case 'close_display':
+    case 'reload_display':
+    case 'print_display':
       return true;
+    case 'maximize_display':
+      return x.fullScreen === undefined || typeof x.fullScreen === 'boolean';
     default:
       return false;
   }

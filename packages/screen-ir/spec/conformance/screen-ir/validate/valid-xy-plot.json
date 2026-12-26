@@ -1,0 +1,94 @@
+{
+  "description": "`xy-plot` as the PyDM, Phoebus and caQtDM converters write it: PyDM curves passed through with their own keys, a curve with only an X channel, `null` channels and symbol, and a reversed range.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "xy-plot",
+          "props": {
+            "title": "Scan",
+            "showLegend": true,
+            "foregroundColor": "#000000",
+            "backgroundColor": "#ffffff",
+            "curves": [
+              {
+                "y_channel": "ca://DEMO:Y",
+                "x_channel": null,
+                "name": "",
+                "color": "white",
+                "lineStyle": 1,
+                "lineWidth": 1,
+                "symbol": null,
+                "symbolSize": 10,
+                "yAxisName": "Axis 1",
+                "barWidth": null,
+                "upperThreshold": null,
+                "lowerThreshold": null,
+                "thresholdColor": "white",
+                "redraw_mode": 2,
+                "buffer_size": 1200,
+                "bufferSizeChannelAddress": null
+              },
+              {
+                "x_channel": "DEMO:X",
+                "name": "x only"
+              }
+            ],
+            "xAxis": {
+              "name": "x",
+              "label": "X",
+              "minRange": 100.5,
+              "maxRange": -3.25,
+              "autoRange": false
+            },
+            "yAxes": [
+              {
+                "name": "Axis 1",
+                "orientation": "left",
+                "label": null,
+                "minRange": -1.0,
+                "maxRange": 1.0,
+                "autoRange": true,
+                "logMode": false
+              }
+            ]
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 24
+          }
+        }
+      ]
+    }
+  }
+}

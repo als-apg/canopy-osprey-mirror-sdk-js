@@ -1,0 +1,70 @@
+{
+  "description": "`customItems` on a `pv-enum-combobox`, with a channel and without one, as the caQtDM front end writes a plain Qt combo box's items.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-enum-combobox",
+          "props": {
+            "pv": "loc://mode",
+            "customItems": [
+              "Mono",
+              "RGB1_CA",
+              "BayerRG_8"
+            ]
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 120,
+            "height": 24
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-enum-combobox",
+          "props": {
+            "customItems": [
+              "A",
+              "B"
+            ]
+          },
+          "geometry": {
+            "x": 10,
+            "y": 40,
+            "width": 120,
+            "height": 24
+          }
+        }
+      ]
+    }
+  }
+}

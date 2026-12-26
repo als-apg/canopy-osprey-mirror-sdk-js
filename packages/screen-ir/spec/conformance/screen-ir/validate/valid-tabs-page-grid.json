@@ -1,0 +1,62 @@
+{
+  "description": "A `tabs` node laid out as a two-column `pageGrid`, whose row follows a channel with a `rise` trigger.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "tabs",
+          "props": {
+            "tabs": [
+              "R0C0",
+              "R0C1",
+              "R1C0",
+              "R1C1"
+            ],
+            "pageGrid": {
+              "columns": 2
+            },
+            "pageChannel": {
+              "channel": "DEMO:ROW",
+              "trigger": "rise",
+              "axis": "row"
+            }
+          },
+          "geometry": {
+            "x": 0,
+            "y": 30,
+            "width": 100,
+            "height": 70
+          }
+        }
+      ]
+    }
+  }
+}

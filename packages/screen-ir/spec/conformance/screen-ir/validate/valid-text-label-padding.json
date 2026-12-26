@@ -1,0 +1,66 @@
+{
+  "description": "A `text-label` takes `padding`, the text's inset from every edge in authored px, or a macro string.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "text-label",
+          "props": {
+            "text": "Notes",
+            "padding": 4,
+            "verticalAlign": "top",
+            "wordWrap": true
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 120,
+            "height": 60
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "text-label",
+          "props": {
+            "text": "More",
+            "padding": "$(PAD)"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 80,
+            "width": 120,
+            "height": 20
+          }
+        }
+      ]
+    }
+  }
+}

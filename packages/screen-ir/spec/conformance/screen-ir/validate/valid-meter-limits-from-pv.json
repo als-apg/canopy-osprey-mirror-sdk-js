@@ -1,0 +1,68 @@
+{
+  "description": "A `pv-meter` takes `limitsFromPV`: true takes the channel's display limits with `min` and `max` as the fallback, false takes `min` and `max`.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-meter",
+          "props": {
+            "pv": "DEMO:A",
+            "min": 0,
+            "max": 1000,
+            "limitsFromPV": true
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 90,
+            "height": 90
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "pv-meter",
+          "props": {
+            "pv": "DEMO:B",
+            "min": -5,
+            "max": 5,
+            "limitsFromPV": false
+          },
+          "geometry": {
+            "x": 110,
+            "y": 10,
+            "width": 80,
+            "height": 90
+          }
+        }
+      ]
+    }
+  }
+}

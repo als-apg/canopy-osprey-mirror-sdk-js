@@ -28,6 +28,20 @@ export interface PVData {
    */
   enumChoices?: string[];
   /**
+   * Whether this client may write the PV, as Hare's meta reports it; `null`
+   * when the source cannot tell. Undefined on other services, and on
+   * `HarePVService`'s disconnected copies.
+   */
+  writable?: boolean | null;
+  /**
+   * The channel's alarm and warning limits (EPICS LOLO, LOW, HIGH, HIHI), as
+   * Hare's meta reports them; a limit the source does not give is `null`, and
+   * the whole field is `null` when Hare has no meta for the PV. Mock services
+   * may state it; other services leave it undefined, as do `HarePVService`'s
+   * disconnected copies.
+   */
+  alarmLimits?: PVAlarmLimits | null;
+  /**
    * The value's kind as last reported by the source (a Hare diff/initial, or
    * the type a local/mock service stored). `HarePVService`'s disconnected
    * copies keep the previous snapshot's kind, else the kind of the frame that
@@ -39,6 +53,44 @@ export interface PVData {
    * implied `'scalar'`.
    */
   valueKind?: ValueKind;
+  /**
+   * The source's error for the channel's latest sample (Hare's per-update
+   * `error`), e.g. why a read failed or a channel could not be found. Absent
+   * when the source reports none; a later sample without an error clears it.
+   * `HarePVService`'s disconnected copies keep the error of the frame that
+   * reported the disconnect. Other services leave it undefined.
+   */
+  error?: string;
+  /**
+   * True when `value` is a Channel Access CHAR array's bytes, delivered in the
+   * numbers form (`SubscribeOptions.charArrays`). Absent otherwise.
+   */
+  charArray?: true;
+}
+
+/**
+ * How a subscriber wants a channel's value delivered.
+ *
+ * `charArrays: 'numbers'` asks for a Channel Access CHAR array as its bytes
+ * (0-255, `valueKind` `waveform`, `charArray: true`) instead of the text the
+ * default form carries. A channel that is not a CHAR array, or a server
+ * without the option, delivers the same value in both forms. Services other
+ * than `HarePVService` accept the options and ignore them.
+ */
+export interface SubscribeOptions {
+  charArrays?: 'numbers';
+}
+
+/** A channel's alarm and warning limits; each is `null` when not given. */
+export interface PVAlarmLimits {
+  /** LOLO: at or below it the value is in major alarm. */
+  lowAlarm: number | null;
+  /** LOW: at or below it the value is in minor alarm (warning). */
+  lowWarning: number | null;
+  /** HIGH: at or above it the value is in minor alarm (warning). */
+  highWarning: number | null;
+  /** HIHI: at or above it the value is in major alarm. */
+  highAlarm: number | null;
 }
 
 export type PVListener = (data: PVData) => void;
@@ -46,7 +98,7 @@ export type PVListener = (data: PVData) => void;
 // ── PV Service Interface ────────────────────────────────────────────────────
 
 export interface PVService {
-  subscribe(pvName: string, listener: PVListener): () => void;
+  subscribe(pvName: string, listener: PVListener, options?: SubscribeOptions): () => void;
   put(pvName: string, value: number | string | boolean): void;
   /**
    * Write one value and resolve its write outcome; never rejects. The checked
@@ -60,7 +112,8 @@ export interface PVService {
    * `HarePVService.heartbeat()`). Only a service with a control target has one.
    */
   heartbeat?(): HareHeartbeatState;
-  getSnapshot(pvName: string): PVData | undefined;
+  /** The latest data in the form `options` asks for; undefined when there is none yet. */
+  getSnapshot(pvName: string, options?: SubscribeOptions): PVData | undefined;
   connect(): void;
   disconnect(): void;
   readonly isConnected: boolean;

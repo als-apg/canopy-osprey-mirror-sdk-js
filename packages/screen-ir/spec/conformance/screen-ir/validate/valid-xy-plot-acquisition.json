@@ -1,0 +1,78 @@
+{
+  "description": "`triggerChannel`, `eraseChannel`, `eraseMode`, `count`, `countChannel` and `plotMode` on an `xy-plot`.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 100,
+        "height": 100
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "xy-plot",
+          "props": {
+            "curves": [
+              {
+                "x_channel": "DEMO:X",
+                "y_channel": "DEMO:Y"
+              }
+            ],
+            "triggerChannel": "DEMO:TRIG",
+            "eraseChannel": "DEMO:ERASE",
+            "eraseMode": "ifZero",
+            "countChannel": "DEMO:N"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 24
+          }
+        },
+        {
+          "id": "w-003",
+          "type": "xy-plot",
+          "props": {
+            "curves": [
+              {
+                "x_channel": "DEMO:X",
+                "y_channel": "DEMO:Y"
+              }
+            ],
+            "count": 1000,
+            "plotMode": "lastCount"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 40,
+            "width": 80,
+            "height": 24
+          }
+        }
+      ]
+    }
+  }
+}

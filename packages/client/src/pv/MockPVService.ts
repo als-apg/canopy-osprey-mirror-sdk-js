@@ -1,4 +1,4 @@
-import type { PVService, PVData, PVListener } from './PVService.js';
+import type { PVService, PVAlarmLimits, PVData, PVListener } from './PVService.js';
 import { AlarmSeverity } from '../alarm.js';
 import type { PVWriteValue, WriteOutcome } from '../hare/types.js';
 import { serviceOutcome } from '../hare/writeOutcome.js';
@@ -29,6 +29,7 @@ export class MockPVService implements PVService {
     this.timers.clear();
   }
 
+  /** `SubscribeOptions` have no meaning here (no value is a CHAR array) and are ignored. */
   subscribe(pvName: string, listener: PVListener): () => void {
     if (!this.subscriptions.has(pvName)) {
       this.subscriptions.set(pvName, new Set());
@@ -66,7 +67,7 @@ export class MockPVService implements PVService {
         ...current,
         value: numVal,
         displayValue: this.formatValue(numVal, current.precision, current.units),
-        severity: this.calcSeverity(numVal, current.lowerLimit, current.upperLimit),
+        severity: this.calcSeverity(numVal, this.getSimConfig(pvName).limits),
         timestamp: Date.now(),
       };
       this.snapshots.set(pvName, data);
@@ -90,6 +91,7 @@ export class MockPVService implements PVService {
     return Promise.resolve(serviceOutcome('confirmed'));
   }
 
+  /** `SubscribeOptions` are ignored, as on `subscribe()`. */
   getSnapshot(pvName: string): PVData | undefined {
     return this.snapshots.get(pvName);
   }
@@ -122,7 +124,7 @@ export class MockPVService implements PVService {
   }
 
   private updatePV(pvName: string, value: number, config: SimConfig) {
-    const severity = this.calcSeverity(value, config.loLo, config.hiHi);
+    const severity = this.calcSeverity(value, config.limits);
     const data: PVData = {
       value,
       displayValue: this.formatValue(value, config.precision, config.units),
@@ -135,6 +137,7 @@ export class MockPVService implements PVService {
       lowerLimit: config.lo,
       upperLimit: config.hi,
     };
+    if (config.statesLimits) data.alarmLimits = config.limits;
     this.snapshots.set(pvName, data);
     this.notify(pvName, data);
   }
@@ -148,9 +151,11 @@ export class MockPVService implements PVService {
     }
   }
 
-  private calcSeverity(value: number, lo: number, hi: number): AlarmSeverity {
-    if (value > hi * 1.1 || value < lo * 0.9) return AlarmSeverity.MAJOR;
-    if (value > hi || value < lo) return AlarmSeverity.MINOR;
+  private calcSeverity(value: number, limits: PVAlarmLimits): AlarmSeverity {
+    const reaches = (low: number | null, high: number | null) =>
+      (low !== null && value <= low) || (high !== null && value >= high);
+    if (reaches(limits.lowAlarm, limits.highAlarm)) return AlarmSeverity.MAJOR;
+    if (reaches(limits.lowWarning, limits.highWarning)) return AlarmSeverity.MINOR;
     return AlarmSeverity.NO_ALARM;
   }
 
@@ -173,8 +178,8 @@ export class MockPVService implements PVService {
         units: 'C',
         lo: 15,
         hi: 30,
-        loLo: 10,
-        hiHi: 35,
+        limits: { lowAlarm: 9, lowWarning: 10, highWarning: 35, highAlarm: 38.5 },
+        statesLimits: true,
       };
     }
     if (name.includes('BDES') || name.includes('BACT')) {
@@ -187,8 +192,7 @@ export class MockPVService implements PVService {
         units: 'kG',
         lo: 3,
         hi: 7,
-        loLo: 2,
-        hiHi: 8,
+        limits: { lowAlarm: 1.8, lowWarning: 2, highWarning: 8, highAlarm: 8.8 },
       };
     }
     if (name.includes('CURRENT') || name.includes('CURR')) {
@@ -201,8 +205,7 @@ export class MockPVService implements PVService {
         units: 'mA',
         lo: 200,
         hi: 300,
-        loLo: 150,
-        hiHi: 350,
+        limits: { lowAlarm: 135, lowWarning: 150, highWarning: 350, highAlarm: 385 },
       };
     }
     if (name.includes('PRESSURE') || name.includes('PRES') || name.includes('VAC')) {
@@ -215,8 +218,7 @@ export class MockPVService implements PVService {
         units: 'Torr',
         lo: 1e-8,
         hi: 1e-6,
-        loLo: 1e-9,
-        hiHi: 1e-5,
+        limits: { lowAlarm: 9e-10, lowWarning: 1e-9, highWarning: 1e-5, highAlarm: 1.1e-5 },
       };
     }
     if (name.includes('STATE') || name.includes('STATUS') || name.includes('STS')) {
@@ -229,8 +231,7 @@ export class MockPVService implements PVService {
         units: '',
         lo: 0,
         hi: 1,
-        loLo: 0,
-        hiHi: 1,
+        limits: { lowAlarm: -1, lowWarning: null, highWarning: null, highAlarm: 2 },
       };
     }
     if (name.includes('ENERGY') || name.includes('ENRGY')) {
@@ -243,8 +244,7 @@ export class MockPVService implements PVService {
         units: 'GeV',
         lo: 5,
         hi: 7,
-        loLo: 4,
-        hiHi: 8,
+        limits: { lowAlarm: 3.6, lowWarning: 4, highWarning: 8, highAlarm: 8.8 },
       };
     }
     // Default: generic analog value
@@ -257,8 +257,7 @@ export class MockPVService implements PVService {
       units: '',
       lo: 20,
       hi: 80,
-      loLo: 10,
-      hiHi: 90,
+      limits: { lowAlarm: 9, lowWarning: 10, highWarning: 90, highAlarm: 99 },
     };
   }
 }
@@ -272,6 +271,8 @@ interface SimConfig {
   units: string;
   lo: number;
   hi: number;
-  loLo: number;
-  hiHi: number;
+  /** The limits the simulated severity follows. */
+  limits: PVAlarmLimits;
+  /** Whether the PV's data states them as its `alarmLimits`. */
+  statesLimits?: true;
 }

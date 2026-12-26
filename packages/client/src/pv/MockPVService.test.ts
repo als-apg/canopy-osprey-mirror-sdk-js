@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AlarmSeverity } from '../alarm.js';
 import { MockPVService } from './MockPVService.js';
 
 describe('MockPVService', () => {
@@ -29,6 +30,20 @@ describe('MockPVService', () => {
     expect(listener.mock.calls.length).toBeGreaterThan(1);
   });
 
+  it('states alarm limits on a temperature PV and on no other', () => {
+    const service = new MockPVService();
+    service.subscribe('TEMP:BLDG:1', vi.fn());
+    service.subscribe('DEMO:LASER:POWER', vi.fn());
+
+    expect(service.getSnapshot('TEMP:BLDG:1')?.alarmLimits).toEqual({
+      lowAlarm: 9,
+      lowWarning: 10,
+      highWarning: 35,
+      highAlarm: 38.5,
+    });
+    expect(service.getSnapshot('DEMO:LASER:POWER')).not.toHaveProperty('alarmLimits');
+  });
+
   it('put() updates the value, formats displayValue, and notifies listeners', () => {
     const service = new MockPVService();
     service.connect();
@@ -46,6 +61,51 @@ describe('MockPVService', () => {
 
     const snapshot = service.getSnapshot('TEMP:BLDG:1');
     expect(snapshot?.value).toBe(42);
+  });
+
+  it('judges a put() by the alarm limits, not by the display range', () => {
+    const service = new MockPVService();
+    service.subscribe('TEMP:BLDG:1', vi.fn());
+    const severityOf = (value: number) => {
+      service.put('TEMP:BLDG:1', value);
+      return service.getSnapshot('TEMP:BLDG:1')?.severity;
+    };
+
+    // The display range is 15 to 30; the alarm limits are 9, 10, 35 and 38.5.
+    expect(severityOf(31)).toBe(AlarmSeverity.NO_ALARM);
+    expect(severityOf(36)).toBe(AlarmSeverity.MINOR);
+    expect(severityOf(39)).toBe(AlarmSeverity.MAJOR);
+  });
+
+  it('puts a value at a limit in alarm, as the limits are stated', () => {
+    const service = new MockPVService();
+    service.subscribe('TEMP:BLDG:1', vi.fn());
+    const severityOf = (value: number) => {
+      service.put('TEMP:BLDG:1', value);
+      return service.getSnapshot('TEMP:BLDG:1')?.severity;
+    };
+
+    expect(severityOf(9)).toBe(AlarmSeverity.MAJOR);
+    expect(severityOf(9.1)).toBe(AlarmSeverity.MINOR);
+    expect(severityOf(10)).toBe(AlarmSeverity.MINOR);
+    expect(severityOf(10.1)).toBe(AlarmSeverity.NO_ALARM);
+    expect(severityOf(34.9)).toBe(AlarmSeverity.NO_ALARM);
+    expect(severityOf(35)).toBe(AlarmSeverity.MINOR);
+    expect(severityOf(38.4)).toBe(AlarmSeverity.MINOR);
+    expect(severityOf(38.5)).toBe(AlarmSeverity.MAJOR);
+  });
+
+  it('has both states of a simulated state PV out of alarm', () => {
+    const service = new MockPVService();
+    service.subscribe('VALVE:STATUS', vi.fn());
+    const severityOf = (value: number) => {
+      service.put('VALVE:STATUS', value);
+      return service.getSnapshot('VALVE:STATUS')?.severity;
+    };
+
+    expect(severityOf(0)).toBe(AlarmSeverity.NO_ALARM);
+    expect(severityOf(1)).toBe(AlarmSeverity.NO_ALARM);
+    expect(severityOf(2)).toBe(AlarmSeverity.MAJOR);
   });
 
   it('submit() writes a simulated PV and resolves confirmed', async () => {

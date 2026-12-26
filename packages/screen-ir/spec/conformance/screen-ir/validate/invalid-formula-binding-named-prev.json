@@ -1,0 +1,65 @@
+{
+  "description": "`{prev}` is reserved for a formula's own previous answer, so no binding is named `prev`.",
+  "valid": false,
+  "errors": [
+    {
+      "rule": "schema",
+      "instancePath": "/formulas/0/bindings"
+    }
+  ],
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "formulas": [
+      {
+        "name": "counter",
+        "kind": "scalar",
+        "expression": "prev + 1",
+        "bindings": {
+          "prev": "DEMO:A"
+        }
+      }
+    ],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "pv-label",
+          "props": {
+            "pv": "formula://counter"
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 80,
+            "height": 20
+          }
+        }
+      ]
+    }
+  }
+}

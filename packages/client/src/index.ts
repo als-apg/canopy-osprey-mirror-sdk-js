@@ -59,7 +59,13 @@ export * from './jobs/jobs.js';
 export * from './elog/types.js';
 export * from './elog/elog.js';
 
-export type { PVData, PVListener, PVService } from './pv/PVService.js';
+export type {
+  PVAlarmLimits,
+  PVData,
+  PVListener,
+  PVService,
+  SubscribeOptions,
+} from './pv/PVService.js';
 export { DISCONNECTED_PV } from './pv/PVService.js';
 export { MockPVService } from './pv/MockPVService.js';
 export { LocalPVService, parseLocUrl } from './pv/LocalPVService.js';

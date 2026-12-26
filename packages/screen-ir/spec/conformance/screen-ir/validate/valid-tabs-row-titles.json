@@ -1,0 +1,108 @@
+{
+  "description": "A `tabs` node's `pageGrid` takes `rowTitles`, the titles of the row tabs `rowBar` draws.",
+  "valid": true,
+  "screen": {
+    "schemaVersion": "1.0",
+    "kind": "screen",
+    "id": "conformance",
+    "metadata": {
+      "title": "Conformance",
+      "source": {
+        "type": "hand-authored"
+      },
+      "size": {
+        "width": 200,
+        "height": 200
+      }
+    },
+    "macros": [],
+    "root": {
+      "id": "w-001",
+      "type": "absolute-canvas",
+      "props": {
+        "width": 200,
+        "height": 200
+      },
+      "geometry": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "children": [
+        {
+          "id": "w-002",
+          "type": "tabs",
+          "props": {
+            "tabs": [
+              "A1",
+              "A2",
+              "B1",
+              "B2"
+            ],
+            "pageGrid": {
+              "columns": 2,
+              "rowBar": true,
+              "rowTitles": [
+                "Row A",
+                "Row B"
+              ]
+            }
+          },
+          "geometry": {
+            "x": 10,
+            "y": 10,
+            "width": 180,
+            "height": 180
+          },
+          "children": [
+            {
+              "id": "w-010",
+              "type": "group",
+              "props": {},
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 150,
+                "height": 140
+              }
+            },
+            {
+              "id": "w-011",
+              "type": "group",
+              "props": {},
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 150,
+                "height": 140
+              }
+            },
+            {
+              "id": "w-012",
+              "type": "group",
+              "props": {},
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 150,
+                "height": 140
+              }
+            },
+            {
+              "id": "w-013",
+              "type": "group",
+              "props": {},
+              "geometry": {
+                "x": 0,
+                "y": 0,
+                "width": 150,
+                "height": 140
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
